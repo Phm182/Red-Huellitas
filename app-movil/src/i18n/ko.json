@@ -1309,6 +1309,9 @@
   "mapa": {
     "titulo": "지도",
     "verEnMapa": "지도에서 보기",
+    "abrirCon": "연결 프로그램",
+    "otraApp": "다른 지도 앱",
+    "noSePudoAbrir": "지도 앱을 열 수 없습니다",
     "centrarEnMi": "내 위치로 이동",
     "gpsApagado": "현재 위치를 보려면 휴대폰 위치를 켜세요.",
     "gpsVago": "대략적인 위치입니다. 위성을 아직 잡지 못했습니다. 야외로 나가거나 잠시 기다려 주세요.",

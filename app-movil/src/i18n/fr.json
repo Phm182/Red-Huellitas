@@ -1312,6 +1312,9 @@
   "mapa": {
     "titulo": "Carte",
     "verEnMapa": "Voir sur la carte",
+    "abrirCon": "Ouvrir avec",
+    "otraApp": "Autre application de cartes",
+    "noSePudoAbrir": "Impossible d'ouvrir l'application de cartes",
     "centrarEnMi": "Centrer sur ma position",
     "gpsApagado": "Activez la localisation du téléphone pour voir où vous êtes.",
     "gpsVago": "Position approximative : le téléphone ne capte pas encore de satellites. Sortez ou patientez.",

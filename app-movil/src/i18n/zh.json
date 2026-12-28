@@ -1309,6 +1309,9 @@
   "mapa": {
     "titulo": "地图",
     "verEnMapa": "在地图查看",
+    "abrirCon": "打开方式",
+    "otraApp": "其他地图应用",
+    "noSePudoAbrir": "无法打开地图应用",
     "centrarEnMi": "定位到我的位置",
     "gpsApagado": "请打开手机定位以查看你的位置。",
     "gpsVago": "位置为大致范围：手机尚未搜到卫星。请到室外或稍等片刻。",

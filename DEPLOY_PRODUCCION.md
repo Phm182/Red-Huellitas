@@ -15,9 +15,10 @@ En phpMyAdmin, elegí la base → Importar → `sql/pasaje_prod_076_a_077.sql` (
 - Se puede correr de nuevo sin problema si se corta.
 
 ## 3. Subir el código
-El hosting **no** tiene git: se copian los archivos desde GitHub con las herramientas de Hostinger (ver sección 8 de `ESTADO_Y_PLAN_PROYECTO.md`).
+El servidor de preproducción baja solo cada push a `main` (tiene git). Por eso, si el cambio trae una migración, corré primero el paso 2 y recién después hacé el push.
 
-- Se copian: `inc/` (menos `inc/config/*.local.php`, `inc/funciones/bd.php` e `inc/storage/`), `sql/`, `vendor/` si falta, `_expo/`, `assets/`, `index.html`, `favicon.ico`, `metadata.json`, `maplibre-gl-*.mjs`, `.htaccess` y `uploads/.htaccess`.
+En un hosting nuevo hay que configurar lo mismo en Hostinger → Git, o copiar los archivos a mano: `inc/`, `sql/`, `vendor/`, `_expo/`, `assets/`, `index.html`, `favicon.ico`, `metadata.json`, `maplibre-gl-*.mjs`, `.htaccess` y `uploads/.htaccess`.
+
 - **Nunca** se pisan los `*.local.php`, `bd.php` ni lo que haya en `uploads/` e `inc/storage/`.
 - El hosting guarda PHP compilado en disco: si un archivo parece no cambiar, hay que borrarlo y volver a crearlo.
 
@@ -45,7 +46,7 @@ php inc/cli/pedidos_vencidos.php
 5. En Configuración → Panel de moderación aparecen Vínculos familiares y Pagos por transferencia.
 
 ## 7. App de Android
-La app instalada no se actualiza sola: hay que compilar otra. Ya quedó en `versionCode` 11.
+La app instalada no se actualiza sola: hay que compilar otra. Ya quedó en `versionCode` 12.
 
 ```
 cd app-movil

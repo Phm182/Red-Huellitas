@@ -1306,6 +1306,9 @@
   "mapa": {
     "titulo": "Mapa",
     "verEnMapa": "Ver en mapa",
+    "abrirCon": "Abrir con",
+    "otraApp": "Otra app de mapas",
+    "noSePudoAbrir": "No pudimos abrir la app de mapas",
     "centrarEnMi": "Centrar en mi ubicación",
     "gpsApagado": "Prendé la ubicación del teléfono para ver dónde estás.",
     "gpsVago": "Ubicación aproximada: tu teléfono no está viendo satélites. Salí al aire libre o esperá unos segundos.",

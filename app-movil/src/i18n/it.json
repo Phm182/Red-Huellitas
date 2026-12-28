@@ -1312,6 +1312,9 @@
   "mapa": {
     "titulo": "Mappa",
     "verEnMapa": "Vedi sulla mappa",
+    "abrirCon": "Apri con",
+    "otraApp": "Un'altra app di mappe",
+    "noSePudoAbrir": "Impossibile aprire l'app di mappe",
     "centrarEnMi": "Centra sulla mia posizione",
     "gpsApagado": "Attiva la posizione del telefono per vedere dove sei.",
     "gpsVago": "Posizione approssimativa: il telefono non vede ancora i satelliti. Esci all'aperto o attendi.",

@@ -1306,6 +1306,9 @@
   "mapa": {
     "titulo": "Map",
     "verEnMapa": "View on map",
+    "abrirCon": "Open with",
+    "otraApp": "Another map app",
+    "noSePudoAbrir": "We couldn't open the map app",
     "centrarEnMi": "Center on my location",
     "gpsApagado": "Turn on your phone's location to see where you are.",
     "gpsVago": "Approximate location: your phone isn't seeing satellites yet. Step outside or wait a few seconds.",

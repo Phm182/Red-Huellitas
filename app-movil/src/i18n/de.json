@@ -1312,6 +1312,9 @@
   "mapa": {
     "titulo": "Karte",
     "verEnMapa": "Auf der Karte",
+    "abrirCon": "Öffnen mit",
+    "otraApp": "Andere Karten-App",
+    "noSePudoAbrir": "Die Karten-App konnte nicht geöffnet werden",
     "centrarEnMi": "Auf meinen Standort zentrieren",
     "gpsApagado": "Aktiviere den Standort des Telefons, um zu sehen, wo du bist.",
     "gpsVago": "Ungefährer Standort: Das Handy sieht noch keine Satelliten. Geh nach draußen oder warte kurz.",

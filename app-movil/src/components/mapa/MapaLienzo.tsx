@@ -11,6 +11,7 @@ import Constants from 'expo-constants';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { useBrujula } from '../../hooks/useBrujula';
+import { cargarEstiloMapa, estiloMapaEnCache } from '../../utils/estiloMapa';
 import { MAPA_TIPO_POR_CLAVE, MAPA_TIPOS } from '../../types/mapa';
 import type { MapaPunto, MapaSesion } from '../../types/mapa';
 
@@ -51,20 +52,7 @@ type Props = {
  * más preciso que pintar a mano las coordenadas que llegan por props.
  */
 
-const ESTILO_CLARO = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
-const ESTILO_OSCURO = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
-
-/**
- * Desde qué zoom se dibujan los edificios, y con cuál se abre el mapa.
- *
- * Estaban desalineados y por eso "se perdió" el 3D: los edificios aparecían
- * recién en zoom 14 pero el mapa abría en 12.4, así que al entrar nunca se veía
- * un solo volumen. Ahora el zoom inicial cae adentro del rango.
- *
- * No se baja más el umbral porque cada nivel hacia afuera multiplica la
- * geometría de edificios que hay que bajar y dibujar.
- */
-const EDIFICIOS_DESDE_ZOOM = 13;
+/** Más cerca que `EDIFICIOS_DESDE_ZOOM`, para que el 3D se vea apenas abre. */
 const ZOOM_INICIAL = 13.6;
 
 /**
@@ -262,6 +250,19 @@ export function MapaLienzo({
 }: Props) {
   const camara = useRef<CameraRef>(null);
 
+  /** El estilo con los edificios 3D adentro (ver `estiloMapa.ts`). Null mientras baja. */
+  const [estilo, setEstilo] = useState<any>(() => estiloMapaEnCache(oscuro));
+  useEffect(() => {
+    let vivo = true;
+    void cargarEstiloMapa(oscuro).then((e) => {
+      if (vivo) setEstilo(e);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [oscuro]);
+  const hayEstilo = estilo !== null;
+
   /**
    * Hacia dónde mira el teléfono. Va por la brújula y no por el GPS: el rumbo
    * del GPS sólo existe mientras te movés, así que parado la flecha no giraba.
@@ -406,15 +407,16 @@ export function MapaLienzo({
 
   // Volar al punto pedido: el botón de centrarme y los "Ver en mapa".
   useEffect(() => {
-    if (!irA) return;
+    if (!irA || !hayEstilo) return;
     camara.current?.flyTo({ center: [irA.lng, irA.lat], zoom: 15.5, duration: 900 });
-  }, [irA?.nonce, irA?.lat, irA?.lng]);
+  }, [hayEstilo, irA?.nonce, irA?.lat, irA?.lng]);
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: oscuro ? '#0e0e0e' : '#f2f3f0' }]}>
+      {hayEstilo ? (
       <Map
         style={StyleSheet.absoluteFill}
-        mapStyle={oscuro ? ESTILO_OSCURO : ESTILO_CLARO}
+        mapStyle={estilo}
         logo={false}
         attribution={false}
         compass
@@ -520,45 +522,6 @@ export function MapaLienzo({
             paint={{ 'circle-radius': 6, 'circle-color': '#4CC9F0', 'circle-pitch-alignment': 'map' }}
           />
         </UserLocation>
-
-        {/*
-          Edificios en 3D. En la web esta capa ya estaba y acá faltaba entera:
-          el nativo tenía la cámara inclinada pero nada que sobresaliera, así
-          que se veía plano por más `pitch` que tuviera.
-
-          La fuente se llama `carto` porque los estilos de Carto son
-          OpenMapTiles y así nombran su fuente vectorial; por eso también los
-          campos son `render_height`/`render_min_height` y no `height`, que es
-          la convención de Mapbox. Si algún día se cambia el estilo base hay
-          que revisar los dos nombres.
-
-          Va antes de los puntos para que los volúmenes queden por debajo de
-          los marcadores y no los tapen.
-        */}
-        <Layer
-          key="rh-edificios"
-          id="rh-edificios"
-          source="carto"
-          source-layer="building"
-          type="fill-extrusion"
-          minzoom={EDIFICIOS_DESDE_ZOOM}
-          paint={{
-            'fill-extrusion-color': oscuro ? '#1b2540' : '#c9d4e8',
-            'fill-extrusion-height': [
-              'coalesce',
-              ['get', 'render_height'],
-              ['get', 'height'],
-              6,
-            ],
-            'fill-extrusion-base': [
-              'coalesce',
-              ['get', 'render_min_height'],
-              ['get', 'min_height'],
-              0,
-            ],
-            'fill-extrusion-opacity': 0.6,
-          }}
-        />
 
         {modoSeguro === false ? (
         <GeoJSONSource
@@ -772,6 +735,7 @@ export function MapaLienzo({
         </GeoJSONSource>
         ) : null}
       </Map>
+      ) : null}
       {/* El mapa nativo se ve blanco hasta bajar el estilo: se tapa con el color
           del fondo del mapa y se disuelve cuando ya está listo. */}
       <Animated.View

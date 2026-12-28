@@ -17,6 +17,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { MapaPunto, MapaSesion } from '../../types/mapa';
 import { MAPA_TIPO_POR_CLAVE, MAPA_TIPOS } from '../../types/mapa';
+import { capaEdificios, EDIFICIOS_DESDE_ZOOM, urlEstiloMapa } from '../../utils/estiloMapa';
 import { rhMediaUrl } from '../../utils/media';
 
 /**
@@ -142,25 +143,8 @@ export function sesionMapaViva(oscuro: boolean): MapaSesion | null {
  * CSS para que peguen con la estética del resto: sin eso el fallback se ve como
  * un mapa de otra app.
  */
-/**
- * Desde que zoom se dibujan los edificios, y con cual se abre el mapa.
- *
- * Estaban desalineados y por eso "se perdio" el 3D: los edificios aparecian
- * recien en zoom 14 pero el mapa abria en 12.4, asi que al entrar no se veia un
- * solo volumen. Ahora el zoom inicial cae adentro del rango.
- *
- * No se baja mas el umbral porque cada nivel hacia afuera multiplica la
- * geometria de edificios que hay que bajar y dibujar.
- */
-const EDIFICIOS_DESDE_ZOOM = 13;
+/** Más cerca que `EDIFICIOS_DESDE_ZOOM`, para que el 3D se vea apenas abre. */
 const ZOOM_INICIAL = 13.6;
-
-function estiloMapLibre(oscuro: boolean) {
-  const base = oscuro
-    ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
-    : 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
-  return base;
-}
 
 const CSS_ID = 'rh-mapa-estilos';
 
@@ -296,29 +280,9 @@ function agregarEdificios(mapa: any, oscuro: boolean): void {
       return;
     }
 
-    // Se busca la fuente vectorial en vez de asumir su nombre: Carto la llama
-    // `carto`, otros proveedores de OpenMapTiles la llaman `openmaptiles`.
-    const fuente = Object.keys(estilo?.sources ?? {}).find(
-      (k) => (estilo.sources as any)[k]?.type === 'vector'
-    );
-    if (!fuente) return;
-
-    mapa.addLayer(
-      {
-        id: 'rh-edificios',
-        source: fuente,
-        'source-layer': 'building',
-        type: 'fill-extrusion',
-        minzoom: EDIFICIOS_DESDE_ZOOM,
-        paint: {
-          'fill-extrusion-color': color,
-          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 6],
-          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
-          'fill-extrusion-opacity': 0.6,
-        },
-      },
-      etiqueta?.id
-    );
+    // Carto (MapLibre): los nombres se buscan en el estilo, ver `estiloMapa.ts`.
+    const r = capaEdificios(estilo, oscuro);
+    if (r) mapa.addLayer(r.capa, r.antesDe);
   } catch {
     // Un estilo sin capa de edificios no es un error: el mapa va igual.
   }
@@ -394,7 +358,7 @@ export function MapaLienzo({
         document.body.appendChild(nodo);
 
         let motorGl: any = gl;
-        let estilo: string = esMapbox && sesion.estilo ? sesion.estilo : estiloMapLibre(oscuro);
+        let estilo: string = esMapbox && sesion.estilo ? sesion.estilo : urlEstiloMapa(oscuro);
         let sesionUsada = sesion;
 
         if (esMapbox) motorGl.accessToken = sesion.token;
@@ -421,7 +385,7 @@ export function MapaLienzo({
           // Token/Map inválido → MapLibre + worker.
           asegurarWorkerMapLibre();
           motorGl = maplibregl;
-          estilo = estiloMapLibre(oscuro);
+          estilo = urlEstiloMapa(oscuro);
           sesionUsada = { ...sesion, motor: 'maplibre' };
           delete (sesionUsada as { token?: string }).token;
           delete (sesionUsada as { estilo?: string }).estilo;
@@ -434,7 +398,7 @@ export function MapaLienzo({
           mapa.once('error', () => {
             try {
               asegurarWorkerMapLibre();
-              mapa.setStyle(estiloMapLibre(oscuro));
+              mapa.setStyle(urlEstiloMapa(oscuro));
             } catch {
               /* se queda el error original en consola */
             }
