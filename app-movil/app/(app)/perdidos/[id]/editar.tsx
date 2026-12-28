@@ -32,6 +32,7 @@ export default function EditarPerdidoScreen() {
   const [loading, setLoading] = useState(true);
   const [bloqueado, setBloqueado] = useState<string | null>(null);
   const [vinculado, setVinculado] = useState(false);
+  const [esEncontrado, setEsEncontrado] = useState(false);
 
   const [nombre, setNombre] = useState('');
   const [sexo, setSexo] = useState<Sexo>('macho');
@@ -62,6 +63,7 @@ export default function EditarPerdidoScreen() {
           const p = res.data.perdido;
           setBloqueado(p.editable === false ? p.motivoNoEditable || t('edicion.noEditable') : null);
           setVinculado(p.mascotaId !== null);
+          setEsEncontrado(p.tipo === 'encontrado');
           setNombre(p.nombre ?? '');
           setSexo((p.sexo as Sexo) ?? 'macho');
           setEspecie((p.especie as Especie) ?? 'perro');
@@ -108,7 +110,7 @@ export default function EditarPerdidoScreen() {
   };
 
   const fechaValida = /^\d{4}-\d{2}-\d{2}$/.test(fechaSuceso);
-  const datosValidos = vinculado || (nombre.trim().length > 0 && (razaId !== null || !!razaTexto?.trim()));
+  const datosValidos = vinculado || esEncontrado || (nombre.trim().length > 0 && (razaId !== null || !!razaTexto?.trim()));
   const puedeGuardar = datosValidos && fechaValida && lugarDescripcion.trim().length > 0 && coords !== null;
 
   const onGuardar = async () => {

@@ -100,7 +100,8 @@ export default function NuevoPerdidoScreen() {
 
   const datosMascotaValidos = usaMascotaVinculada
     ? mascotaId !== null
-    : nombre.trim().length > 0 && (razaId !== null || !!razaTexto?.trim());
+    : // Si lo encontraste, no sabés el nombre ni la raza.
+      tipo === 'encontrado' || (nombre.trim().length > 0 && (razaId !== null || !!razaTexto?.trim()));
 
   const puedePublicar =
     datosMascotaValidos &&
@@ -207,7 +208,10 @@ export default function NuevoPerdidoScreen() {
         </View>
       ) : (
         <>
-          <Text style={[styles.label, { color: colors.text }]}>{t('mascotas.nombre')}</Text>
+          <Text style={[styles.label, { color: colors.text }]}>
+            {t('mascotas.nombre')}
+            {tipo === 'encontrado' ? ` (${t('common.opcional')})` : ''}
+          </Text>
           <AppInput
             value={nombre}
             onChangeText={setNombre}

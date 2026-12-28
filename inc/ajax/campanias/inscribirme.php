@@ -40,6 +40,15 @@ if ((int) $campania['UserId'] === $userId) {
     json_error('Sos quien organiza esta campaña', 400);
 }
 
+// De a uno: dos personas a la vez veían las dos el último lugar libre, y un
+// doble toque anotaba dos veces a la misma.
+$candado = 'rh_campania_' . $campaniaId;
+$stmt = $conn->prepare('SELECT GET_LOCK(?, 8)');
+$stmt->bind_param('s', $candado);
+$stmt->execute();
+$stmt->get_result();
+$stmt->close();
+
 // Una inscripción cancelada no bloquea: la persona se puede volver a anotar,
 // pero entra con posición nueva (perdió su lugar en la fila al darse de baja).
 $stmt = $conn->prepare(

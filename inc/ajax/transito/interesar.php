@@ -26,7 +26,7 @@ if ($mensaje !== null && mb_strlen($mensaje) > 300) {
     json_error('El mensaje es demasiado largo (máximo 300 caracteres)');
 }
 
-$stmt = $conn->prepare("SELECT UserId FROM Transito WHERE TransitoId = ? AND Estado = 'A'");
+$stmt = $conn->prepare("SELECT UserId, EstadoTransito FROM Transito WHERE TransitoId = ? AND Estado = 'A'");
 $stmt->bind_param('i', $transitoId);
 $stmt->execute();
 $transito = $stmt->get_result()->fetch_assoc();
@@ -34,6 +34,9 @@ $stmt->close();
 
 if (!$transito) {
     json_error('Publicación de tránsito no encontrada', 404);
+}
+if ($transito['EstadoTransito'] === 'acordado') {
+    json_error('Esta publicación ya está acordada', 409);
 }
 $autorId = (int) $transito['UserId'];
 if ($autorId === $userId) {

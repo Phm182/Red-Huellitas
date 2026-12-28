@@ -107,7 +107,8 @@ if ($vinculado) {
     $razaTexto = trim($_POST['razaTexto'] ?? '') ?: null;
     $descripcion = trim($_POST['descripcion'] ?? '') ?: null;
 
-    if ($nombre === null || mb_strlen($nombre) > 60) {
+    $esPerdido = $perdido['Tipo'] === 'perdido';
+    if (($nombre === null && $esPerdido) || mb_strlen((string) $nombre) > 60) {
         json_error('El nombre es obligatorio (máx 60 caracteres)');
     }
     if (!in_array($sexo, ['macho', 'hembra'], true)) {
@@ -116,7 +117,7 @@ if ($vinculado) {
     if (!in_array($especie, rh_especies_validas(), true)) {
         json_error("Especie no válida");
     }
-    if (!$razaId && !$razaTexto) {
+    if (!$razaId && !$razaTexto && $esPerdido) {
         json_error('Debés indicar una raza (del catálogo o a texto libre)');
     }
     if ($razaId) {

@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { AtajosBar } from '../../../src/components/ui/AtajosBar';
+import { especieI18nKey } from '../../../src/constants/especies';
 import { FiltrosSheet, useFiltros } from '../../../src/components/ui/Filtros';
 import { filtrosPerdidos } from '../../../src/components/ui/filtrosListas';
 import { SwipeFiltro } from '../../../src/components/ui/SwipeFiltro';
@@ -130,7 +131,7 @@ export default function PerdidosListaScreen() {
             renderItem={({ item, index }) => (
               <ListCard
                 index={index}
-                titulo={item.nombre}
+                titulo={item.nombre || t(especieI18nKey(item.especie))}
                 subtitulo={item.raza ?? item.especie}
                 fotoUri={item.fotos[0] ? rhMediaUrl(item.fotos[0].path) : null}
                 iconoFallback={ICONO_TIPO[item.tipo]}

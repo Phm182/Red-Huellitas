@@ -26,7 +26,7 @@ if ($mensaje !== null && mb_strlen($mensaje) > 300) {
     json_error('El mensaje es demasiado largo (máximo 300 caracteres)');
 }
 
-$stmt = $conn->prepare("SELECT UserId FROM Donacion WHERE DonacionId = ? AND Estado = 'A'");
+$stmt = $conn->prepare("SELECT UserId, EstadoDonacion FROM Donacion WHERE DonacionId = ? AND Estado = 'A'");
 $stmt->bind_param('i', $donacionId);
 $stmt->execute();
 $donacion = $stmt->get_result()->fetch_assoc();
@@ -34,6 +34,9 @@ $stmt->close();
 
 if (!$donacion) {
     json_error('Publicación de donación no encontrada', 404);
+}
+if ($donacion['EstadoDonacion'] === 'acordado') {
+    json_error('Esta publicación ya está acordada', 409);
 }
 $autorId = (int) $donacion['UserId'];
 if ($autorId === $userId) {

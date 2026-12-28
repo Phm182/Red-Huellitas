@@ -51,6 +51,10 @@ if (!function_exists('rh_manejar_excepcion_no_atrapada')) {
             if (in_array((int) $e->getCode(), [1264, 1265, 1292, 1366, 1406, 1452, 1690], true)) {
                 $codigo = 400;
                 $mensaje = 'Alguno de los datos enviados es inválido, demasiado largo o está fuera de rango.';
+            } elseif ((int) $e->getCode() === 1062) {
+                // Doble toque: el segundo pedido choca con la clave única.
+                $codigo = 409;
+                $mensaje = 'Eso ya estaba registrado.';
             }
         }
 

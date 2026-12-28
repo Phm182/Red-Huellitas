@@ -5,6 +5,8 @@ require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/push.php';
 require_once __DIR__ . '/../../funciones/match.php';
 require_once __DIR__ . '/../../funciones/notificaciones.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
+require_once __DIR__ . '/../../funciones/menores.php';
 
 $userId = rh_require_auth($conn);
 
@@ -24,6 +26,10 @@ if (!$match || $match['Estado'] !== 'A') {
 }
 if (!rh_match_pertenece($match, $userId)) {
     json_error('No tenés permiso sobre esta conversación', 403);
+}
+rh_require_sin_bloqueo($conn, $userId, rh_match_otro_usuario_id($match, $userId));
+if (rh_es_menor($conn, $userId) || rh_es_menor($conn, rh_match_otro_usuario_id($match, $userId))) {
+    json_error('Las cuentas de menores no pueden compartir su WhatsApp', 403);
 }
 
 $stmt = $conn->prepare('SELECT 1 FROM MatchWhatsappConsentimiento WHERE MatchId = ? AND UserId = ?');

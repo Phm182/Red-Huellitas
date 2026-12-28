@@ -1,5 +1,6 @@
 import * as Linking from 'expo-linking';
 import { CabeceraPublicacion } from '../../../src/components/CabeceraPublicacion';
+import { especieI18nKey } from '../../../src/constants/especies';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -93,9 +94,12 @@ export default function PerdidoDetalleScreen() {
     return <SkeletonList />;
   }
 
+  // Al que se encuentra en la calle no se le sabe el nombre.
+  const nombre = perdido.nombre || t(especieI18nKey(perdido.especie));
+
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }, centeredContent]}>
-      <CabeceraPublicacion autor={perdido.autor} esAnimal mascotaId={perdido.mascotaId} nombre={perdido.nombre} fotoPublicacion={perdido.fotos[0]?.path ?? null}/>
+      <CabeceraPublicacion autor={perdido.autor} esAnimal mascotaId={perdido.mascotaId} nombre={nombre} fotoPublicacion={perdido.fotos[0]?.path ?? null}/>
       {perdido.fotos.length > 0 ? (
         <FlatList
           horizontal
@@ -111,7 +115,7 @@ export default function PerdidoDetalleScreen() {
         {t(`perdidos.tipo.${perdido.tipo}`).toUpperCase()}
         {perdido.estadoPerdido === 'reencontrado' ? ` · ${t('perdidos.estadoPerdido.reencontrado')}` : ''}
       </Text>
-      <Text style={[styles.nombre, { color: colors.text }]}>{perdido.nombre}</Text>
+      <Text style={[styles.nombre, { color: colors.text }]}>{nombre}</Text>
       <Text style={{ color: colors.textMuted, marginBottom: 4 }}>{perdido.raza ?? perdido.especie}</Text>
       <Text style={{ color: colors.textMuted, marginBottom: 4 }}>
         {perdido.ultimoLugarDescripcion} · {perdido.fechaSuceso}

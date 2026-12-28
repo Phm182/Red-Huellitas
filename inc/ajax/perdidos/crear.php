@@ -64,10 +64,11 @@ if ($fechaSuceso > date('Y-m-d')) {
 $fotos = [];
 if ($mascotaId !== null) {
     // Vinculado a una Mascota propia ya registrada: ignora los campos manuales.
-    $stmt = $conn->prepare("SELECT MascotaId FROM Mascota WHERE MascotaId = ? AND UserId = ? AND Estado = 'A'");
+    $stmt = $conn->prepare("SELECT Especie FROM Mascota WHERE MascotaId = ? AND UserId = ? AND Estado = 'A'");
     $stmt->bind_param('ii', $mascotaId, $userId);
     $stmt->execute();
-    if (!$stmt->get_result()->fetch_assoc()) {
+    $mascota = $stmt->get_result()->fetch_assoc();
+    if (!$mascota) {
         $stmt->close();
         json_error('La mascota indicada no existe o no te pertenece');
     }
@@ -75,13 +76,14 @@ if ($mascotaId !== null) {
 
     $nombre = null;
     $sexo = null;
-    $especie = null;
+    $especie = $mascota['Especie']; // La columna es obligatoria.
     $razaId = null;
     $razaTexto = null;
     $descripcion = null;
 } else {
     // Manual: mismos requisitos mínimos que Adopción.
-    if ($nombre === null || mb_strlen($nombre) > 60) {
+    // Si lo encontraste en la calle no sabés cómo se llama ni de qué raza es.
+    if (($nombre === null && $tipo === 'perdido') || mb_strlen((string) $nombre) > 60) {
         json_error('El nombre es obligatorio (máx 60 caracteres)');
     }
     if (!in_array($sexo, ['macho', 'hembra'], true)) {
@@ -90,7 +92,7 @@ if ($mascotaId !== null) {
     if (!in_array($especie, rh_especies_validas(), true)) {
         json_error("Especie no válida");
     }
-    if (!$razaId && !$razaTexto) {
+    if (!$razaId && !$razaTexto && $tipo === 'perdido') {
         json_error('Debés indicar una raza (del catálogo o a texto libre)');
     }
     if ($razaId) {
