@@ -1,11 +1,11 @@
 -- =============================================================================
--- Red Huellitas — schema completo (001 … 078)
+-- Red Huellitas — schema completo (001 … 079)
 --
 -- ARCHIVO GENERADO — no editar a mano.
 -- Se regenera con:  php inc/cli/build_schema.php
 -- Si agregás una migración a sql/, volvé a correr eso y commiteá el resultado.
 --
--- Última generación: 2026-12-28  ·  Migraciones incluidas: 78
+-- Última generación: 2026-12-28  ·  Migraciones incluidas: 79
 --
 -- Sirve para crear la base desde cero con la versión final del esquema:
 --   mysql --default-character-set=utf8mb4 -u root < sql/000_todo_schema.sql
@@ -6366,5 +6366,22 @@ PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 -- que agrega sólo las palabras que faltan.
 ALTER TABLE ScrabbleDiccionario
   MODIFY Palabra VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL;
+
+
+-- -----------------------------------------------------------------------------
+-- 079_trivia_jugada.sql
+-- -----------------------------------------------------------------------------
+
+-- Qué tandas de HueTrivia ya corrigió cada usuario. Corregir muestra las
+-- respuestas, así que la misma tanda no puede volver a sumar puntos.
+-- Idempotente. Correr ANTES de desplegar los PHP que la usan.
+-- TriviaPregunta ya no se usa: las preguntas se generan (inc/funciones/huetrivia.php).
+CREATE TABLE IF NOT EXISTS TriviaJugada (
+  UserId    INT UNSIGNED NOT NULL,
+  Semilla   INT UNSIGNED NOT NULL,
+  CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (UserId, Semilla),
+  CONSTRAINT FK_TriviaJugada_Usuario FOREIGN KEY (UserId) REFERENCES Usuario (UserId) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 

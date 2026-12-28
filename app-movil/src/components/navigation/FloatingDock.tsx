@@ -1,6 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -21,6 +22,8 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { hapticLeve } from '../../utils/haptics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const CLAVE_OCULTO = '@red_huellitas/dock_oculto';
 
 /** Diámetro de los flotantes secundarios. */
 const TAM = 42;
@@ -132,12 +135,24 @@ export function FloatingDock({ columnWidth, columnLeft, tabBarVisible }: Props) 
     opacity: 1 - corrimiento.value / 120,
   }));
 
+  // Si lo escondiste, sigue escondido la próxima vez que abrís la app.
+  useEffect(() => {
+    AsyncStorage.getItem(CLAVE_OCULTO)
+      .then((v) => {
+        if (v !== '1') return;
+        setOculto(true);
+        corrimiento.value = 110;
+      })
+      .catch(() => undefined);
+  }, [corrimiento]);
+
   if (!chrome.dock) return null;
 
   const alternar = () => {
     hapticLeve();
     const proximo = !oculto;
     setOculto(proximo);
+    AsyncStorage.setItem(CLAVE_OCULTO, proximo ? '1' : '0').catch(() => undefined);
     // Se van hacia afuera por la derecha, que es de donde vinieron.
     corrimiento.value = withTiming(proximo ? 110 : 0, {
       duration: 260,

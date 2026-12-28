@@ -1891,7 +1891,8 @@
       }
     },
     "trivia": {
-      "comoSeJuega": "{{n}} questions sur les soins aux animaux, {{s}} secondes chacune. À la fin tu vois tes réponses et pourquoi.",
+      "comoSeJuega": "{{n}} questions sur les animaux, différentes à chaque partie, {{s}} secondes chacune. À la fin tu vois tes réponses et pourquoi.",
+      "elegiste": "Ta réponse",
       "avisoDuelo": "Duel : ton adversaire répond exactement aux mêmes questions.",
       "corrigiendo": "Correction...",
       "aciertos": "bonnes réponses",

@@ -1891,7 +1891,8 @@
       }
     },
     "trivia": {
-      "comoSeJuega": "{{n}} Fragen zur Tierpflege, je {{s}} Sekunden. Am Ende siehst du, was richtig war und warum.",
+      "comoSeJuega": "{{n}} Fragen über Tiere, in jeder Runde andere, je {{s}} Sekunden. Am Ende siehst du, was richtig war und warum.",
+      "elegiste": "Deine Antwort",
       "avisoDuelo": "Duell: Dein Gegner beantwortet genau dieselben Fragen.",
       "corrigiendo": "Wird ausgewertet...",
       "aciertos": "richtig",

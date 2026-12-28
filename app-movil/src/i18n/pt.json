@@ -1891,7 +1891,8 @@
       }
     },
     "trivia": {
-      "comoSeJuega": "{{n}} perguntas sobre cuidado animal, {{s}} segundos cada. No final você vê o que acertou e por quê.",
+      "comoSeJuega": "{{n}} perguntas sobre animais, diferentes a cada partida, {{s}} segundos cada. No final você vê o que acertou e por quê.",
+      "elegiste": "Você escolheu",
       "avisoDuelo": "Duelo: seu rival responde exatamente as mesmas perguntas.",
       "corrigiendo": "Corrigindo...",
       "aciertos": "acertos",

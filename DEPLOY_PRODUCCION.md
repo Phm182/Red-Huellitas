@@ -14,7 +14,7 @@ En phpMyAdmin, elegí la base → Importar → `sql/pasaje_prod_076_a_077.sql` (
 - Da por hecho que producción ya tiene hasta la migración 075. Si no estás seguro, fijate que exista la tabla `UsuarioJuegoObjetivo`.
 - Se puede correr de nuevo sin problema si se corta.
 
-Después importá `sql/078_scrabble_enie.sql` (la Ñ y la N pasan a ser letras distintas en HueScrabble) y, desde la carpeta del proyecto en el servidor, corré una vez:
+Después importá `sql/079_trivia_jugada.sql` (HueTrivia) y `sql/078_scrabble_enie.sql` (la Ñ y la N pasan a ser letras distintas en HueScrabble) y, desde la carpeta del proyecto en el servidor, corré una vez:
 
 ```
 php inc/cli/importar_diccionario_scrabble.php
@@ -52,7 +52,7 @@ php inc/cli/pedidos_vencidos.php
 5. En Configuración → Panel de moderación aparecen Vínculos familiares y Pagos por transferencia.
 
 ## 7. App de Android
-La app instalada no se actualiza sola: hay que compilar otra. Ya quedó en `versionCode` 13.
+La app instalada no se actualiza sola: hay que compilar otra. Ya quedó en `versionCode` 14.
 
 ```
 cd app-movil

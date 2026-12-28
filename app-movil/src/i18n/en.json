@@ -1882,7 +1882,8 @@
       }
     },
     "trivia": {
-      "comoSeJuega": "{{n}} animal-care questions, {{s}} seconds each. At the end you see what you got right and why.",
+      "comoSeJuega": "{{n}} animal questions, different every game, {{s}} seconds each. At the end you see what you got right and why.",
+      "elegiste": "You chose",
       "avisoDuelo": "Duel: your rival answers the exact same questions.",
       "corrigiendo": "Marking...",
       "aciertos": "correct",

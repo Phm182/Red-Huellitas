@@ -19,7 +19,7 @@ import { hapticCelebracion, hapticLeve, hapticMedio } from '../../../src/utils/h
 type Fase = 'cargando' | 'listo' | 'jugando' | 'enviando' | 'fin';
 
 /**
- * HueTrivia: 10 preguntas de cuidado animal contra reloj.
+ * HueTrivia: 10 preguntas de animales contra reloj, distintas en cada partida.
  *
  * La pantalla no sabe cuál es la respuesta correcta y no puede saberlo: el
  * backend manda las 4 opciones barajadas y corrige al final. Por eso acá no hay
@@ -50,6 +50,8 @@ export default function HueTriviaScreen() {
   const respuestasRef = useRef<Record<string, number | null>>({});
   const segundosRef = useRef(0);
   const vivoRef = useRef(true);
+  /** Cuándo apareció la pregunta: un doble toque no puede contestar también la siguiente. */
+  const mostradaRef = useRef(0);
 
   useEffect(() => {
     vivoRef.current = true;
@@ -126,7 +128,12 @@ export default function HueTriviaScreen() {
     return () => clearInterval(id);
   }, [fase, siguiente, tanda]);
 
+  useEffect(() => {
+    mostradaRef.current = Date.now();
+  }, [indice, fase]);
+
   const responder = (p: TriviaPregunta, opcionId: number) => {
+    if (Date.now() - mostradaRef.current < 350) return;
     hapticMedio();
     respuestasRef.current[p.clave] = opcionId;
     siguiente();
@@ -257,6 +264,11 @@ export default function HueTriviaScreen() {
                       {i + 1}. {p?.texto ?? d.clave}
                     </Text>
                   </View>
+                  {!d.acerto && d.elegidaPos !== null ? (
+                    <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>
+                      {t('hueplay.trivia.elegiste')}: {p?.opciones.find((o) => o.id === d.elegidaPos)?.texto}
+                    </Text>
+                  ) : null}
                   <Text style={{ color: d.acerto ? colors.success : colors.text, fontSize: 12, marginTop: 4 }}>
                     {t('hueplay.trivia.laCorrecta')}: {d.textoCorrecto}
                   </Text>
@@ -360,6 +372,7 @@ export default function HueTriviaScreen() {
 
       <Pressable
         onPress={() => {
+          if (Date.now() - mostradaRef.current < 350) return;
           hapticLeve();
           respuestasRef.current[p.clave] = null;
           siguiente();

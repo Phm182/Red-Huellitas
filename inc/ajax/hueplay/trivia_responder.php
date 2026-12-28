@@ -87,6 +87,7 @@ if ($desafioId !== null) {
     if ($afectadas === 0) {
         json_error('Ya jugaste este desafío', 409);
     }
+    rh_trivia_marcar_jugada($conn, $userId, $semilla);
 
     $progreso = rh_juego_registrar_partida($conn, $userId, 'huetrivia', $puntos, $duracion, $desafioId);
 
@@ -172,6 +173,8 @@ if (($_POST['diario'] ?? '') === '1') {
         ]);
     }
 
+    rh_trivia_marcar_jugada($conn, $userId, $semilla);
+
     json_success([
         'aciertos' => $correccion['aciertos'],
         'total' => $correccion['total'],
@@ -213,6 +216,10 @@ if ($esDueloPendiente || $esRetoSinJugar) {
 }
 
 // --- Partida suelta --------------------------------------------------------
+if (!rh_trivia_marcar_jugada($conn, $userId, $semilla)) {
+    json_error('Ya jugaste estas preguntas. Empezá otra partida.', 409);
+}
+
 $recordAntes = rh_juego_record($conn, $userId, 'huetrivia');
 $progreso = rh_juego_registrar_partida($conn, $userId, 'huetrivia', $puntos, $duracion);
 
