@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TableroScrabbleGrid } from '../../types/hueplay';
 import { fonts } from '../../theme/typography';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Baldosa, GROSOR_MARCO, Marco } from '../comun/volumen';
 import { useTheme } from '../../theme/ThemeProvider';
 import { RH_SCRABBLE_COLOR_PREMIO, RH_SCRABBLE_LAYOUT, RH_SCRABBLE_VALORES } from './constantes';
 
@@ -31,12 +33,14 @@ type Props = {
  */
 export function TableroScrabble({ tablero, pendientes, hayFichaArmada, onTocarCasilla, tamano }: Props) {
   const { colors } = useTheme();
-  const celda = tamano / 15;
+  const interior = tamano - GROSOR_MARCO * 2;
+  const celda = interior / 15;
 
   const pendienteEn = (f: number, c: number) => pendientes.find((p) => p.fila === f && p.col === c);
 
   return (
-    <View style={[styles.tablero, { width: tamano, height: tamano }]}>
+    <Marco tamano={tamano} color="#5B3520">
+    <View style={[styles.tablero, { width: interior, height: interior }]}>
       {Array.from({ length: 15 }, (_, f) =>
         Array.from({ length: 15 }, (_, c) => {
           const confirmada = tablero[f][c];
@@ -57,9 +61,14 @@ export function TableroScrabble({ tablero, pendientes, hayFichaArmada, onTocarCa
                   height: celda,
                   left: c * celda,
                   top: f * celda,
-                  backgroundColor: vacia ? colorPremio.fondo : '#F4E4C9',
-                  borderColor: vacia && hayFichaArmada ? colors.primary : 'rgba(0,0,0,0.12)',
-                  borderWidth: vacia && hayFichaArmada ? 1.5 : 0.5,
+                  backgroundColor: colorPremio.fondo,
+                  // Hundidas: sombra arriba y a la izquierda, luz abajo y a la derecha.
+                  borderTopColor: 'rgba(0,0,0,0.28)',
+                  borderLeftColor: 'rgba(0,0,0,0.20)',
+                  borderBottomColor: 'rgba(255,255,255,0.5)',
+                  borderRightColor: 'rgba(255,255,255,0.4)',
+                  borderWidth: 1,
+                  opacity: hayFichaArmada && vacia ? 0.82 : 1,
                 },
               ]}
             >
@@ -69,33 +78,63 @@ export function TableroScrabble({ tablero, pendientes, hayFichaArmada, onTocarCa
                 </Text>
               ) : null}
               {confirmada ? (
-                <>
-                  <Text style={[styles.letra, { fontSize: celda * 0.55 }]}>{confirmada.letra}</Text>
-                  {!confirmada.comodin ? (
-                    <Text style={[styles.valor, { fontSize: Math.max(6, celda * 0.2) }]}>
-                      {confirmada.valor}
-                    </Text>
-                  ) : null}
-                </>
+                <FichaTablero
+                  letra={confirmada.letra}
+                  valor={confirmada.comodin ? null : confirmada.valor}
+                  celda={celda}
+                />
               ) : pendiente ? (
-                <View style={[styles.pendienteFondo, { borderColor: colors.primary }]}>
-                  <Text style={[styles.letra, { fontSize: celda * 0.55, color: colors.primary }]}>
-                    {pendiente.letra}
-                  </Text>
-                  {!pendiente.esComodin ? (
-                    <Text style={[styles.valor, { fontSize: Math.max(6, celda * 0.2), color: colors.primary }]}>
-                      {RH_SCRABBLE_VALORES[pendiente.letra] ?? 0}
-                    </Text>
-                  ) : null}
-                </View>
+                <FichaTablero
+                  letra={pendiente.letra}
+                  valor={pendiente.esComodin ? null : RH_SCRABBLE_VALORES[pendiente.letra] ?? 0}
+                  celda={celda}
+                  borde={colors.primary}
+                />
               ) : null}
             </Pressable>
           );
         })
       )}
     </View>
+    </Marco>
   );
 }
+
+/** Una ficha apoyada en el tablero. Entra cayendo. */
+const FichaTablero = React.memo(function FichaTablero({
+  letra,
+  valor,
+  celda,
+  borde,
+}: {
+  letra: string;
+  valor: number | null;
+  celda: number;
+  borde?: string;
+}) {
+  const entra = useSharedValue(1);
+  useEffect(() => {
+    entra.value = withSpring(0, { damping: 12, stiffness: 240 });
+  }, [entra]);
+  const estilo = useAnimatedStyle(() => ({
+    transform: [{ translateY: -entra.value * celda * 0.7 }, { scale: 1 + entra.value * 0.5 }],
+  }));
+  return (
+    <Animated.View style={estilo}>
+      <Baldosa
+        color="#F3DFB4"
+        canto="#A97F45"
+        radio={celda * 0.16}
+        grosor={celda * 0.11}
+        borde={borde}
+        style={{ width: celda - 1, height: celda - 1 }}
+      >
+        <Text style={[styles.letra, { fontSize: celda * 0.54, lineHeight: celda * 0.66 }]}>{letra}</Text>
+        {valor !== null ? <Text style={[styles.valor, { fontSize: Math.max(6, celda * 0.24) }]}>{valor}</Text> : null}
+      </Baldosa>
+    </Animated.View>
+  );
+});
 
 const styles = StyleSheet.create({
   tablero: { position: 'relative', backgroundColor: '#DCCFAE' },
@@ -103,12 +142,4 @@ const styles = StyleSheet.create({
   labelPremio: { fontFamily: fonts.bodySemi },
   letra: { fontFamily: fonts.displaySemi, color: '#3A2E1F' },
   valor: { position: 'absolute', bottom: 1, right: 2, fontFamily: fonts.bodySemi, color: '#6B5A3E' },
-  pendienteFondo: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 4,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

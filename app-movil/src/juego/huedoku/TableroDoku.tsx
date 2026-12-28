@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { radii } from '../../theme/elevation';
 import { fonts } from '../../theme/typography';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../theme/ThemeProvider';
 import { celdaTieneConflicto, Grilla, Puzzle } from './motor';
 
@@ -50,6 +51,8 @@ export function TableroDoku({ puzzle, grilla, seleccionada, onSeleccionar, lado 
                   borderRightWidth: (c + 1) % cajaCols === 0 && c !== n - 1 ? 2.5 : StyleSheet.hairlineWidth,
                   borderBottomWidth: (f + 1) % cajaFilas === 0 && f !== n - 1 ? 2.5 : StyleSheet.hairlineWidth,
                   borderColor: colors.text,
+                  // La casilla que se completa está hundida; las pistas, al ras.
+                  boxShadow: esPista ? undefined : 'inset 0px 2px 4px rgba(0,0,0,0.20)',
                   backgroundColor: enConflicto
                     ? 'rgba(220,60,60,0.24)'
                     : activa
@@ -61,6 +64,7 @@ export function TableroDoku({ puzzle, grilla, seleccionada, onSeleccionar, lado 
               ]}
             >
               {valor !== 0 ? (
+                <NumeroQueEntra key={valor}>
                 <Text
                   style={[
                     styles.numero,
@@ -72,6 +76,7 @@ export function TableroDoku({ puzzle, grilla, seleccionada, onSeleccionar, lado 
                 >
                   {valor}
                 </Text>
+                </NumeroQueEntra>
               ) : null}
             </Pressable>
           );
@@ -81,8 +86,18 @@ export function TableroDoku({ puzzle, grilla, seleccionada, onSeleccionar, lado 
   );
 }
 
+/** El número entra con un golpecito, como un sello. */
+function NumeroQueEntra({ children }: { children: React.ReactNode }) {
+  const escala = useSharedValue(1.7);
+  useEffect(() => {
+    escala.value = withSpring(1, { damping: 13, stiffness: 280 });
+  }, [escala]);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ scale: escala.value }] }));
+  return <Animated.View style={estilo}>{children}</Animated.View>;
+}
+
 const styles = StyleSheet.create({
-  grilla: { position: 'relative', alignSelf: 'center', borderWidth: 2.5, borderRadius: radii.sm, overflow: 'hidden' },
+  grilla: { position: 'relative', alignSelf: 'center', borderWidth: 2.5, borderRadius: radii.sm, overflow: 'hidden', boxShadow: '0px 6px 14px rgba(0,0,0,0.22)' },
   celda: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   numero: { fontSize: 18 },
 });

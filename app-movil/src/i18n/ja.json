@@ -174,6 +174,9 @@
     "conLogo": "ロゴあり"
   },
   "common": {
+    "noEncontradaTitulo": "ページが見つかりません",
+    "noEncontradaTexto": "リンクが古いか、すでに存在しない可能性があります。",
+    "irAlInicio": "ホームへ",
     "opcional": "任意",
     "ok": "完了",
     "crear": "作成",

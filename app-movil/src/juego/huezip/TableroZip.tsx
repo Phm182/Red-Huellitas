@@ -3,6 +3,7 @@ import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { radii } from '../../theme/elevation';
 import { fonts } from '../../theme/typography';
+import { Baldosa, Disco } from '../comun/volumen';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Celda, Puzzle } from './motor';
 
@@ -134,41 +135,16 @@ export function TableroZip({ puzzle, visitadas, rechazada, lado, onInicioToque, 
               pointerEvents="none"
               style={[styles.celda, { width: celda, height: celda, left: c * celda, top: f * celda }]}
             >
-              <View
-                style={[
-                  styles.fondo,
-                  {
-                    backgroundColor: mal
-                      ? 'rgba(220,60,60,0.28)'
-                      : visitada
-                        ? colors.primarySoft
-                        : colors.surface,
-                    borderColor: actual ? colors.primary : colors.border,
-                    borderWidth: actual ? 3 : 1,
-                  },
-                ]}
+              <Baldosa
+                color={mal ? '#E98080' : visitada ? '#FFE3B8' : '#F7F3EA'}
+                radio={radii.md}
+                grosor={4}
+                hundida={visitada}
+                borde={actual ? colors.primary : undefined}
+                style={styles.fondo}
               >
-                {cp.tipo === 'numero' ? (
-                  <View
-                    style={[
-                      styles.numeroCirculo,
-                      {
-                        backgroundColor: visitada ? colors.primary : colors.background,
-                        borderColor: colors.primary,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.numero,
-                        { color: visitada ? colors.primaryText : colors.primary },
-                      ]}
-                    >
-                      {cp.numero}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
+                {null}
+              </Baldosa>
             </View>
           );
         })
@@ -194,20 +170,46 @@ export function TableroZip({ puzzle, visitadas, rechazada, lado, onInicioToque, 
             const b = centro(c);
             const hue = Math.round((i / Math.max(1, puzzle.totalCeldas - 1)) * 300);
             return (
+              <React.Fragment key={i}>
               <Line
-                key={i}
+                x1={a.x}
+                y1={a.y + 3}
+                x2={b.x}
+                y2={b.y + 3}
+                stroke={`hsl(${hue}, 80%, 34%)`}
+                strokeWidth={celda * 0.24}
+                strokeLinecap="round"
+              />
+              <Line
                 x1={a.x}
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
                 stroke={`hsl(${hue}, 85%, 55%)`}
-                strokeWidth={celda * 0.14}
+                strokeWidth={celda * 0.22}
                 strokeLinecap="round"
               />
+              </React.Fragment>
             );
           })}
         </Svg>
       ) : null}
+
+      {/* Los números van sobre el camino: la línea pasa por debajo de la bolita. */}
+      {puzzle.celdas.map((fila, f) =>
+        fila.map((cp, c) =>
+          cp.tipo === 'numero' ? (
+            <View
+              key={`n-${f}-${c}`}
+              pointerEvents="none"
+              style={[styles.celda, { width: celda, height: celda, left: c * celda, top: f * celda }]}
+            >
+              <Disco color={esVisitada(f, c) ? '#2FA36B' : '#D8394B'} tamano={celda * 0.64} ranura={false} />
+              <Text style={styles.numero}>{cp.numero}</Text>
+            </View>
+          ) : null
+        )
+      )}
     </View>
   );
 }
@@ -215,20 +217,6 @@ export function TableroZip({ puzzle, visitadas, rechazada, lado, onInicioToque, 
 const styles = StyleSheet.create({
   grilla: { position: 'relative', alignSelf: 'center' },
   celda: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  fondo: {
-    width: '92%',
-    height: '92%',
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numeroCirculo: {
-    width: '54%',
-    height: '54%',
-    borderRadius: 999,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numero: { fontFamily: fonts.bodyBold, fontSize: 15 },
+  fondo: { width: '92%', height: '92%' },
+  numero: { position: 'absolute', fontFamily: fonts.bodyBold, fontSize: 16, color: '#FFFFFF' },
 });

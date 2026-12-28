@@ -166,9 +166,8 @@ export default function LudoRoyalScreen() {
     setError(null);
     setAviso(null);
     setTirando(true);
-    await esperar(550);
-
-    const res = await hueplayApi.ludoRoyalTirar(sala.salaId);
+    // El pedido sale mientras rueda: el dado no espera dos veces.
+    const [res] = await Promise.all([hueplayApi.ludoRoyalTirar(sala.salaId), esperar(650)]);
     if (!vivoRef.current) return;
     setTirando(false);
 

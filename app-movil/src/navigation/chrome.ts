@@ -43,6 +43,10 @@ function esInmersiva(pathname: string): boolean {
  * foto, un video o una Huellita, tres burbujas flotantes encima del contenido
  * molestan aunque la barra de abajo tenga sentido.
  */
+/** Pantallas de juego (no las de elegir rival, salas o torneos). */
+const JUEGO_EN_CURSO =
+  /\/hueplay\/(ajedrez|burako|damas|huecolumns|hueconecta|huedoku|huematch|huememo|huepacman|huepool|huescrabble|huesoccer|huetetris|huetrivia|huezip|ludo|ludoroyal|reversi|rummy|tateti)\/?$/;
+
 export function chromeForPath(pathname: string): Chrome {
   if (esInmersiva(pathname)) {
     return { header: false, tabBar: false, dock: false, composer: false };
@@ -58,6 +62,12 @@ export function chromeForPath(pathname: string): Chrome {
   // Pantallas con campo de texto pegado abajo. El dock tiene que subir por
   // encima o queda tapando el botón de enviar.
   const conComposer = pathname.includes('/chat/') || pathname.includes('/match/matches/');
+
+  // En una partida, los flotantes tapaban fichas y botones, y el planeta de la
+  // barra se comía la parte de abajo del tablero. Se sale con el volver de arriba.
+  if (JUEGO_EN_CURSO.test(pathname)) {
+    return { header: true, tabBar: false, dock: false, composer: false };
+  }
 
   const sinDock =
     pathname.includes('/publicaciones/nueva') ||

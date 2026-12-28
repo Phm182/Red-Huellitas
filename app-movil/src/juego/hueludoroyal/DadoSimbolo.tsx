@@ -1,15 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SimboloLudoRoyal } from '../../types/hueplay';
+import { DadoQueRueda } from '../comun/DadoQueRueda';
 
 type Props = {
   simbolo: SimboloLudoRoyal | null;
@@ -26,77 +19,28 @@ const TEMA: Record<'corona' | 'pluma', { icono: 'crown' | 'feather'; tinte: stri
   pluma: { icono: 'feather', tinte: '#2E7D9A', halo: 'rgba(94,196,224,0.28)' },
 };
 
-/**
- * El segundo dado de HueLudo Real: mismo cubo con volumen que `Dado` (el
- * numérico) — cara marfil con degradé + sombra propia — pero en vez de
- * puntos muestra un ícono con halo de color propio (corona dorada, pluma
- * celeste) o la cara lisa "en blanco". Misma animación de giro+rebote para
- * que las dos tiradas se vean como un mismo gesto de dos dados sobre la mesa.
- */
+const CARAS: SimboloLudoRoyal[] = ['corona', 'pluma', 'vacio'];
+
+/** El dado de símbolos: rueda igual que el de números, con corona, pluma o blanco. */
 export function DadoSimbolo({ simbolo, tirando, tamano = 56, color }: Props) {
-  const rotacion = useSharedValue(0);
-  const escala = useSharedValue(1);
-
-  useEffect(() => {
-    if (tirando) {
-      rotacion.value = withTiming(rotacion.value + 360 * 2 + 60, {
-        duration: 550,
-        easing: Easing.out(Easing.cubic),
-      });
-      escala.value = withSequence(withTiming(1.15, { duration: 150 }), withTiming(1, { duration: 200 }));
-    }
-  }, [tirando, rotacion, escala]);
-
-  const estilo = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotacion.value}deg` }, { scale: escala.value }],
-  }));
-
-  const tema = simbolo === 'corona' || simbolo === 'pluma' ? TEMA[simbolo] : null;
-  const radio = tamano * 0.22;
-
   return (
-    <Animated.View style={[styles.sombraWrap, { width: tamano, height: tamano }, estilo]}>
-      <LinearGradient
-        colors={['#FFFDF7', '#F1ECDD', '#DFD6BE']}
-        locations={[0, 0.55, 1]}
-        style={[styles.dado, { width: tamano, height: tamano, borderRadius: radio, borderColor: color }]}
-      >
-        <View style={[styles.brillo, { width: tamano * 0.6, height: tamano * 0.32, borderRadius: tamano * 0.2, top: tamano * 0.08 }]} />
-        {tema ? (
-          <View style={[styles.halo, { width: tamano * 0.7, height: tamano * 0.7, borderRadius: tamano * 0.35, backgroundColor: tema.halo }]}>
+    <DadoQueRueda
+      tirando={tirando}
+      tamano={tamano}
+      color={color}
+      cara={(rueda) => {
+        const s = rueda !== null ? CARAS[rueda % 3] : simbolo;
+        const tema = s === 'corona' || s === 'pluma' ? TEMA[s] : null;
+        return tema ? (
+          <View style={[styles.halo, { width: tamano * 0.68, height: tamano * 0.68, borderRadius: tamano, backgroundColor: tema.halo }]}>
             <MaterialCommunityIcons name={tema.icono} size={tamano * 0.48} color={tema.tinte} />
           </View>
-        ) : null}
-      </LinearGradient>
-    </Animated.View>
+        ) : null;
+      }}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  sombraWrap: {
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOpacity: 0.35,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 4 },
-      },
-      android: { elevation: 8 },
-    }),
-  },
-  dado: {
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  brillo: {
-    position: 'absolute',
-    alignSelf: 'center',
-    backgroundColor: 'rgba(255,255,255,0.55)',
-  },
-  halo: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  halo: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -11,7 +11,9 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Svg, { Circle, Ellipse, G } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import { Disco, matiz } from '../../../src/juego/comun/volumen';
+import { LineaGanadora } from '../../../src/juego/hueconecta/LineaGanadora';
 import { hueplayApi } from '../../../src/api/hueplayApi';
 import { FichaCae } from '../../../src/juego/hueconecta/FichaCae';
 import { CeldaTablero, HuePlayDesafio } from '../../../src/types/hueplay';
@@ -33,33 +35,69 @@ const COLOR_FICHA: Record<string, string> = {
 };
 
 /**
- * Una huella como ficha. Las dos son iguales salvo el color, pero se les cambia
- * la orientación: así se distinguen también en una captura en blanco y negro y
- * para alguien que no separa bien el rosa del azul.
+ * Una ficha maciza con la huella grabada. Las dos son iguales salvo el color,
+ * pero se les cambia la orientación: así se distinguen también en una captura
+ * en blanco y negro y para alguien que no separa bien el rosa del azul.
  */
 function Huella({ jugador, size }: { jugador: string; size: number }) {
-  const c = COLOR_FICHA[jugador] ?? '#999';
-  const flip = jugador === '2';
+  const c = COLOR_FICHA[jugador] ?? '#999999';
+  const dedos = (
+    <>
+      <Ellipse cx="50" cy="55" rx="15" ry="12" />
+      <Ellipse cx="35" cy="39" rx="5.4" ry="7" />
+      <Ellipse cx="45" cy="33" rx="5.4" ry="7.6" />
+      <Ellipse cx="57" cy="34" rx="5.4" ry="7" />
+      <Ellipse cx="66" cy="43" rx="5" ry="6.6" />
+    </>
+  );
+  const giro = jugador === '2' ? 'rotate(180 50 47)' : undefined;
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <G transform={flip ? 'rotate(180 50 50)' : undefined}>
-        <Ellipse cx="50" cy="62" rx="26" ry="21" fill={c} />
-        <Ellipse cx="26" cy="34" rx="9" ry="12" fill={c} />
-        <Ellipse cx="44" cy="25" rx="9" ry="13" fill={c} />
-        <Ellipse cx="62" cy="26" rx="9" ry="12" fill={c} />
-        <Ellipse cx="78" cy="41" rx="8" ry="11" fill={c} />
+    <Disco color={c} tamano={size} ranura={false}>
+      <G transform={giro}>
+        <G fill={matiz(c, 0.55)} transform={jugador === '2' ? 'translate(0 -1.8)' : 'translate(0 1.8)'}>
+          {dedos}
+        </G>
+        <G fill={matiz(c, -0.4)}>{dedos}</G>
       </G>
-    </Svg>
+    </Disco>
   );
 }
 
-function Hueco({ size }: { size: number }) {
+/** El frente del tablero, con los agujeros calados: las fichas caen por detrás. */
+const FrenteTablero = React.memo(function FrenteTablero({ celda }: { celda: number }) {
+  const ancho = celda * COLUMNAS;
+  const alto = celda * FILAS;
+  const r = celda * 0.39;
+  let calado = `M0 0 H${ancho} V${alto} H0 Z`;
+  const centros: [number, number][] = [];
+  for (let f = 0; f < FILAS; f++) {
+    for (let c = 0; c < COLUMNAS; c++) {
+      const x = c * celda + celda / 2;
+      const y = f * celda + celda / 2;
+      centros.push([x, y]);
+      calado += ` M${x - r} ${y} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0 Z`;
+    }
+  }
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Circle cx="50" cy="50" r="38" fill="rgba(0,0,0,0.18)" />
+    <Svg width={ancho} height={alto} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <LinearGradient id="frenteConecta" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#5C86F2" />
+          <Stop offset="0.5" stopColor="#3560D6" />
+          <Stop offset="1" stopColor="#20409C" />
+        </LinearGradient>
+        <LinearGradient id="bordeConecta" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#152C73" />
+          <Stop offset="1" stopColor="#9DB6FF" />
+        </LinearGradient>
+      </Defs>
+      <Path d={calado} fill="url(#frenteConecta)" fillRule="evenodd" />
+      {centros.map(([x, y]) => (
+        <Circle key={`${x}-${y}`} cx={x} cy={y} r={r + 1} fill="none" stroke="url(#bordeConecta)" strokeWidth={3} />
+      ))}
     </Svg>
   );
-}
+});
 
 /**
  * HueConecta: el Conecta 4 de HuePlay.
@@ -185,6 +223,8 @@ export default function HueConectaScreen() {
   // Quién ganó se deduce del ganador contra mi ficha, sin necesitar mi userId:
   // `esMiTurno` ya no sirve una vez terminado.
   const gane = resultado?.gane ?? null;
+  // Al abrir un duelo que ya había terminado no hay `resultado`: sale del ganador guardado.
+  const ganeAntes = desafio.ganadorUserId !== null && desafio.ganadorUserId !== desafio.otro.userId;
 
   return (
     <ScrollView
@@ -237,7 +277,13 @@ export default function HueConectaScreen() {
                 : gane
                   ? t('hueplay.conecta.ganasteFin', { puntos: resultado.puntos })
                   : t('hueplay.conecta.perdisteFin')
-              : t('hueplay.conecta.terminado')
+              : desafio.estado === 'terminado'
+                ? desafio.ganadorUserId === null
+                  ? t('hueplay.tateti.empateFin')
+                  : ganeAntes
+                    ? t('hueplay.tateti.ganasteFin')
+                    : t('hueplay.conecta.perdisteFin')
+                : t('hueplay.conecta.terminado')
             : desafio.esMiTurno
               ? t('hueplay.conecta.tuTurno')
               : t('hueplay.conecta.turnoDe', { rival })}
@@ -270,14 +316,13 @@ export default function HueConectaScreen() {
       <View
         style={[
           styles.tablero,
-          { width: lado, height: celda * FILAS, backgroundColor: colors.primarySoft },
+          { width: lado, height: celda * FILAS },
         ]}
       >
         {Array.from({ length: FILAS }, (_, f) =>
           Array.from({ length: COLUMNAS }, (_, c) => {
             const v = tablero[f * COLUMNAS + c] ?? '0';
             const ganadora = esLineaGanadora(f, c);
-            const reciente = ultima?.fila === f && ultima?.columna === c;
             return (
               <View
                 key={`${f}-${c}`}
@@ -291,21 +336,29 @@ export default function HueConectaScreen() {
                   },
                 ]}
               >
-                <View
-                  style={[
-                    styles.celdaFondo,
-                    ganadora && { backgroundColor: 'rgba(255,255,255,0.55)', borderRadius: 999 },
-                    reciente && !ganadora && { borderWidth: 2, borderColor: colors.text, borderRadius: 999 },
-                  ]}
-                >
-                  <FichaCae valor={v} fila={f} lado={celda} ganadora={ganadora}>
-                    {v === '0' ? <Hueco size={celda * 0.86} /> : <Huella jugador={v} size={celda * 0.8} />}
-                  </FichaCae>
-                </View>
+                <FichaCae valor={v} fila={f} lado={celda} ganadora={ganadora}>
+                  {v === '0' ? null : <Huella jugador={v} size={celda * 0.9} />}
+                </FichaCae>
               </View>
             );
           })
         )}
+        <FrenteTablero celda={celda} />
+        {linea.length === 0 && ultima ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.ultima,
+              {
+                width: celda * 0.84,
+                height: celda * 0.84,
+                left: ultima.columna * celda + celda * 0.08,
+                top: ultima.fila * celda + celda * 0.08,
+              },
+            ]}
+          />
+        ) : null}
+        <LineaGanadora linea={linea} celda={celda} />
       </View>
 
       {error ? (
@@ -346,6 +399,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.md,
     padding: 12,
+    // Fijo: si cambia de alto con cada cartel, el tablero salta.
+    minHeight: 48,
     marginTop: 10,
     marginBottom: 6,
     alignSelf: 'stretch',
@@ -353,9 +408,17 @@ const styles = StyleSheet.create({
   },
   soltar: { flexDirection: 'row' },
   flecha: { alignItems: 'center', justifyContent: 'center', height: 30 },
-  tablero: { position: 'relative', borderRadius: radii.lg, overflow: 'hidden' },
+  tablero: {
+    position: 'relative',
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+    backgroundColor: '#16265E',
+    borderBottomWidth: 6,
+    borderBottomColor: '#16307C',
+    boxSizing: 'content-box',
+  },
+  ultima: { position: 'absolute', borderRadius: 999, borderWidth: 3, borderColor: '#FFFFFF' },
   celda: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  celdaFondo: { width: '94%', height: '94%', alignItems: 'center', justifyContent: 'center' },
   boton: {
     borderWidth: 1,
     borderRadius: radii.pill,

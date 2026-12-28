@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   runOnJS,
@@ -9,12 +9,12 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import { Disco } from '../comun/volumen';
 
-/** Negras para el retador, marfil para el retado — mismo criterio que Damas: el color es la ficha, no un rosa/azul genérico. */
+/** Negras para el retador, marfil para el retado. */
 export const COLOR_FICHA_REVERSI: Record<1 | 2, string> = {
-  1: '#262421',
-  2: '#F4F1E6',
+  1: '#2E2B28',
+  2: '#F1ECDC',
 };
 
 type Props = {
@@ -23,65 +23,64 @@ type Props = {
 };
 
 /**
- * Una ficha de HueReversi.
- *
- * A diferencia de `PiezaDamas`, acá la posición nunca cambia — una ficha
- * colocada no se mueve, sólo cambia de color al ser flanqueada. Por eso no
- * anima traslación: anima un achicado en X (el disco "de canto") y recién en
- * el punto más angosto cambia el color mostrado, simulando el volteo real de
- * la ficha física. La primera vez que se monta (se acaba de colocar) hace un
- * pop de entrada.
+ * Una ficha de HueReversi. Al colocarla cae sobre la casilla; al ser
+ * flanqueada se levanta y se da vuelta en perspectiva, y cambia de color justo
+ * cuando está de canto.
  */
 export function PiezaReversi({ lado, tamano }: Props) {
-  const escalaX = useSharedValue(1);
-  const escalaPop = useSharedValue(0);
+  const giro = useSharedValue(0);
+  const alto = useSharedValue(1);
   const [colorLado, setColorLado] = useState(lado);
   const primeraVez = useRef(true);
 
   useEffect(() => {
-    escalaPop.value = withSpring(1, { damping: 10, stiffness: 220 });
-    // Sólo al montar: el pop de "ficha recién colocada".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
     if (primeraVez.current) {
       primeraVez.current = false;
-      setColorLado(lado);
+      alto.value = withSpring(0, { damping: 11, stiffness: 210 });
       return;
     }
-    if (colorLado === lado) return;
-    escalaX.value = withSequence(
-      withTiming(0, { duration: 130, easing: Easing.in(Easing.quad) }, (terminado) => {
+    alto.value = withSequence(
+      withTiming(0.8, { duration: 170, easing: Easing.out(Easing.quad) }),
+      withSpring(0, { damping: 11, stiffness: 210 })
+    );
+    giro.value = withSequence(
+      withTiming(90, { duration: 170, easing: Easing.in(Easing.quad) }, (terminado) => {
         if (terminado) runOnJS(setColorLado)(lado);
       }),
-      withTiming(1, { duration: 130, easing: Easing.out(Easing.quad) })
+      withTiming(-90, { duration: 0 }),
+      withTiming(0, { duration: 190, easing: Easing.out(Easing.quad) })
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lado]);
+  }, [lado, giro, alto]);
 
   const estilo = useAnimatedStyle(() => ({
-    transform: [{ scale: escalaPop.value }, { scaleX: escalaX.value }],
+    transform: [
+      { perspective: 500 },
+      { translateY: -alto.value * tamano * 0.28 },
+      { scale: 1 + alto.value * 0.2 },
+      { rotateY: `${giro.value}deg` },
+    ],
+  }));
+  const estiloSombra = useAnimatedStyle(() => ({
+    opacity: 0.34 - Math.max(0, alto.value) * 0.18,
+    transform: [{ scale: 1 + alto.value * 0.15 }],
   }));
 
-  const radio = tamano * 0.4;
-
   return (
-    <Animated.View style={[styles.wrap, { width: tamano, height: tamano }, estilo]} pointerEvents="none">
-      <Svg width={tamano} height={tamano} viewBox={`0 0 ${tamano} ${tamano}`}>
-        <Circle
-          cx={tamano / 2}
-          cy={tamano / 2}
-          r={radio}
-          fill={COLOR_FICHA_REVERSI[colorLado]}
-          stroke="rgba(0,0,0,0.3)"
-          strokeWidth={1.5}
-        />
-      </Svg>
-    </Animated.View>
+    <View style={{ width: tamano, height: tamano }} pointerEvents="none">
+      <Animated.View
+        style={[
+          styles.sombra,
+          { width: tamano * 0.76, height: tamano * 0.42, left: tamano * 0.15, top: tamano * 0.56, borderRadius: tamano },
+          estiloSombra,
+        ]}
+      />
+      <Animated.View style={estilo}>
+        <Disco color={COLOR_FICHA_REVERSI[colorLado]} tamano={tamano} ranura={false} />
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', top: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  sombra: { position: 'absolute', backgroundColor: '#000' },
 });

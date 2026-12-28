@@ -11,6 +11,7 @@ import { CasillaDamas, HuePlayDesafio, JugadaDamas, MovimientoLegalDamas } from 
 import { radii } from '../../../src/theme/elevation';
 import { centeredContent } from '../../../src/theme/layout';
 import { fonts } from '../../../src/theme/typography';
+import { Disco } from '../../../src/juego/comun/volumen';
 import { useTheme } from '../../../src/theme/ThemeProvider';
 import { hapticCelebracion, hapticError, hapticLeve, hapticMedio } from '../../../src/utils/haptics';
 
@@ -313,7 +314,7 @@ export default function DamasScreen() {
     >
       <View style={[styles.marcador, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.jugador}>
-          <View style={[styles.puntito, { backgroundColor: miLado === 1 ? '#6B4226' : '#F1D9A0' }]} />
+          <Disco color={miLado === 1 ? '#6B4226' : '#F1D9A0'} tamano={24} ranura={false} />
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }}>{t('hueplay.damas.vos')}</Text>
         </View>
         <Text style={{ color: colors.textMuted, fontSize: 12 }}>
@@ -323,7 +324,7 @@ export default function DamasScreen() {
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }} numberOfLines={1}>
             {desafio.esRivalIA ? t('hueplay.jugandoContraIA') : rival}
           </Text>
-          <View style={[styles.puntito, { backgroundColor: miLado === 1 ? '#F1D9A0' : '#6B4226' }]} />
+          <Disco color={miLado === 1 ? '#F1D9A0' : '#6B4226'} tamano={24} ranura={false} />
         </View>
       </View>
 
@@ -383,6 +384,7 @@ export default function DamasScreen() {
             destinosLegales={destinosLegales}
             onTocarCasilla={onTocarCasilla}
             tamano={tamanoTablero}
+            girado={miLado === 1}
           />
         </View>
 
@@ -429,7 +431,6 @@ const styles = StyleSheet.create({
     maxWidth: 400,
   },
   jugador: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  puntito: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(0,0,0,0.2)' },
   aviso: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -437,6 +438,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.md,
     padding: 12,
+    // Fijo: si cambia de alto con cada cartel, el tablero salta.
+    minHeight: 48,
     marginTop: 10,
     marginBottom: 12,
     alignSelf: 'stretch',

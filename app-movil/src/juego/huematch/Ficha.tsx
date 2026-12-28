@@ -1,5 +1,6 @@
 import React from 'react';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import { matiz } from '../comun/volumen';
 
 /**
  * Las 6 fichas de HueMatch.
@@ -113,12 +114,38 @@ type Props = {
   colorOverride?: string;
 };
 
-export function Ficha({ tipo, size, colorOverride }: Props) {
+/**
+ * Cada figura con cuerpo: el mismo dibujo tres veces —sombra, canto y cara con
+ * luz— corrido hacia abajo. Al romperse se pide de un solo color, plana, para
+ * que el destello sea parejo.
+ */
+export const Ficha = React.memo(function Ficha({ tipo, size, colorOverride }: Props) {
   const Dibujo = DIBUJOS[tipo];
   if (!Dibujo) return null;
+  if (colorOverride) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Dibujo c={colorOverride} />
+      </Svg>
+    );
+  }
+  const color = COLORES[tipo]!;
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Dibujo c={colorOverride ?? COLORES[tipo]!} />
+    <Svg width={size} height={size} viewBox="0 0 100 106">
+      <Defs>
+        <LinearGradient id={`figura${tipo}`} x1="0.15" y1="0" x2="0.75" y2="1">
+          <Stop offset="0" stopColor={matiz(color, 0.62)} />
+          <Stop offset="0.42" stopColor={color} />
+          <Stop offset="1" stopColor={matiz(color, -0.24)} />
+        </LinearGradient>
+      </Defs>
+      <G transform="translate(3 13)" opacity={0.18}>
+        <Dibujo c="#000000" />
+      </G>
+      <G transform="translate(0 7)">
+        <Dibujo c={matiz(color, -0.5)} />
+      </G>
+      <Dibujo c={`url(#figura${tipo})`} />
     </Svg>
   );
-}
+});

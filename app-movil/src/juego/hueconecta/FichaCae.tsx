@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -41,7 +41,15 @@ export function FichaCae({ valor, fila, lado, ganadora, children }: Props) {
     if (antes === '0' && valor !== '0') {
       // +1 para que arranque por encima del borde del tablero, no en la fila 0.
       caida.value = -(fila + 1);
-      caida.value = withSpring(0, { damping: 12, stiffness: 170, mass: 0.7 });
+      // Acelera como algo que cae, y rebota dos veces cada vez más bajo.
+      const golpe = 210 + fila * 45;
+      caida.value = withSequence(
+        withTiming(0, { duration: golpe, easing: Easing.in(Easing.quad) }),
+        withTiming(-0.32, { duration: 95, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 95, easing: Easing.in(Easing.quad) }),
+        withTiming(-0.09, { duration: 55, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 55, easing: Easing.in(Easing.quad) })
+      );
     }
   }, [valor, fila, caida]);
 

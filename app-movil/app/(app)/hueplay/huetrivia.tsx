@@ -9,6 +9,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import Animated, { SlideInRight } from 'react-native-reanimated';
 import { hueplayApi } from '../../../src/api/hueplayApi';
 import { TriviaPregunta, TriviaResultado, TriviaTanda } from '../../../src/types/hueplay';
+import { Baldosa } from '../../../src/juego/comun/volumen';
 import { radii } from '../../../src/theme/elevation';
 import { centeredContent } from '../../../src/theme/layout';
 import { fonts } from '../../../src/theme/typography';
@@ -344,15 +345,15 @@ export default function HueTriviaScreen() {
         <Pressable
           key={o.id}
           onPress={() => responder(p, o.id)}
-          style={({ pressed }) => [
-            styles.opcion,
-            {
-              backgroundColor: pressed ? colors.primarySoft : colors.surface,
-              borderColor: colors.border,
-            },
-          ]}
+          style={styles.opcion}
         >
-          <Text style={{ color: colors.text, fontSize: 14, flex: 1 }}>{o.texto}</Text>
+          {({ pressed }) => (
+            <Baldosa color={colors.surface} canto={colors.primary} radio={radii.md} grosor={5} hundida={pressed}>
+              <View style={styles.opcionTexto}>
+                <Text style={{ color: colors.text, fontSize: 15 }}>{o.texto}</Text>
+              </View>
+            </Baldosa>
+          )}
         </Pressable>
       ))}
       </Animated.View>
@@ -415,13 +416,7 @@ const styles = StyleSheet.create({
   barraTiempo: { height: 6, borderRadius: 3, marginTop: 8, overflow: 'hidden' },
   barraLlena: { height: '100%', borderRadius: 3 },
   pregunta: { fontSize: 19, fontFamily: fonts.displaySemi, marginTop: 22, marginBottom: 18, lineHeight: 26 },
-  opcion: {
-    borderWidth: 1,
-    borderRadius: radii.md,
-    padding: 16,
-    marginBottom: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  opcion: { marginBottom: 12 },
+  opcionTexto: { padding: 15, alignSelf: 'stretch' },
   saltear: { alignSelf: 'center', padding: 12, marginTop: 6 },
 });

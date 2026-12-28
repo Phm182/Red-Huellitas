@@ -6,7 +6,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { hueplayApi } from '../../../src/api/hueplayApi';
 import { CelebracionPatitas } from '../../../src/juego/comun/CelebracionPatitas';
-import { COLOR_FICHA_TATETI, PiezaActivaTaTeTi, TableroTaTeTi } from '../../../src/juego/huetateti/TableroTaTeTi';
+import { SimboloTaTeTi } from '../../../src/juego/huetateti/SimboloTaTeTi';
+import { PiezaActivaTaTeTi, TableroTaTeTi } from '../../../src/juego/huetateti/TableroTaTeTi';
 import { CasillaTaTeTi, HuePlayDesafio } from '../../../src/types/hueplay';
 import { radii } from '../../../src/theme/elevation';
 import { centeredContent } from '../../../src/theme/layout';
@@ -220,7 +221,7 @@ export default function TaTeTiScreen() {
     >
       <View style={[styles.marcador, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.jugador}>
-          <Text style={[styles.simbolo, { color: COLOR_FICHA_TATETI[miLado] }]}>{miLado === 1 ? '✕' : '○'}</Text>
+          <SimboloTaTeTi lado={miLado} tamano={24} />
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }}>{t('hueplay.tateti.vos')}</Text>
         </View>
         <Text style={{ color: colors.textMuted, fontSize: 12 }}>
@@ -230,9 +231,7 @@ export default function TaTeTiScreen() {
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }} numberOfLines={1}>
             {desafio.esRivalIA ? t('hueplay.jugandoContraIA') : rival}
           </Text>
-          <Text style={[styles.simbolo, { color: COLOR_FICHA_TATETI[miLado === 1 ? 2 : 1] }]}>
-            {miLado === 1 ? '○' : '✕'}
-          </Text>
+          <SimboloTaTeTi lado={miLado === 1 ? 2 : 1} tamano={24} />
         </View>
       </View>
 
@@ -316,7 +315,6 @@ const styles = StyleSheet.create({
     maxWidth: 400,
   },
   jugador: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  simbolo: { fontFamily: fonts.displaySemi, fontSize: 18 },
   aviso: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -324,6 +322,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.md,
     padding: 12,
+    // Fijo: si cambia de alto con cada cartel, el tablero salta.
+    minHeight: 48,
     marginTop: 10,
     marginBottom: 12,
     alignSelf: 'stretch',

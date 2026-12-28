@@ -12,6 +12,7 @@ import { HuePlayDesafio, JugadaReversi, MovimientoLegalReversi } from '../../../
 import { radii } from '../../../src/theme/elevation';
 import { centeredContent } from '../../../src/theme/layout';
 import { fonts } from '../../../src/theme/typography';
+import { Disco } from '../../../src/juego/comun/volumen';
 import { useTheme } from '../../../src/theme/ThemeProvider';
 import { hapticCelebracion, hapticError, hapticLeve, hapticMedio } from '../../../src/utils/haptics';
 
@@ -226,7 +227,10 @@ export default function ReversiScreen() {
   const rival = desafio.otro.username ? `@${desafio.otro.username}` : desafio.otro.nombreCompleto;
   const misFichas = piezas.filter((p) => p.lado === miLado).length;
   const susFichas = piezas.filter((p) => p.lado !== miLado).length;
-  const sinMovimientoPropio = !terminado && desafio.esMiTurno && movimientosLegales.length === 0;
+  // Las negras son del que empieza, y eso sale de la semilla.
+  const empieza: 1 | 2 = desafio.semilla % 2 === 0 ? 1 : 2;
+  const colorDe = (l: 1 | 2): 1 | 2 => (l === empieza ? 1 : 2);
+  const sinMovimientoPropio = !terminado && !enviando && desafio.esMiTurno && movimientosLegales.length === 0;
 
   return (
     <ScrollView
@@ -235,7 +239,7 @@ export default function ReversiScreen() {
     >
       <View style={[styles.marcador, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.jugador}>
-          <View style={[styles.puntito, { backgroundColor: COLOR_FICHA_REVERSI[miLado] }]} />
+          <Disco color={COLOR_FICHA_REVERSI[colorDe(miLado)]} tamano={24} ranura={false} />
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }}>
             {t('hueplay.reversi.vos')} · {misFichas}
           </Text>
@@ -247,7 +251,7 @@ export default function ReversiScreen() {
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }} numberOfLines={1}>
             {susFichas} · {desafio.esRivalIA ? t('hueplay.jugandoContraIA') : rival}
           </Text>
-          <View style={[styles.puntito, { backgroundColor: COLOR_FICHA_REVERSI[miLado === 1 ? 2 : 1] }]} />
+          <Disco color={COLOR_FICHA_REVERSI[colorDe(miLado === 1 ? 2 : 1)]} tamano={24} ranura={false} />
         </View>
       </View>
 
@@ -294,7 +298,7 @@ export default function ReversiScreen() {
       <View style={{ width: tamanoTablero, height: tamanoTablero }}>
         <View style={[styles.tableroFondo, { width: tamanoTablero, height: tamanoTablero }]}>
           <TableroReversi
-            piezas={piezas}
+            piezas={piezas.map((p) => ({ ...p, lado: colorDe(p.lado) }))}
             destinosLegales={desafio.esMiTurno && !enviando ? movimientosLegales : []}
             onTocarCasilla={onTocarCasilla}
             tamano={tamanoTablero}
@@ -335,7 +339,6 @@ const styles = StyleSheet.create({
     maxWidth: 400,
   },
   jugador: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  puntito: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(0,0,0,0.2)' },
   aviso: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -343,6 +346,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.md,
     padding: 12,
+    // Fijo: si cambia de alto con cada cartel, el tablero salta.
+    minHeight: 48,
     marginTop: 10,
     marginBottom: 12,
     alignSelf: 'stretch',

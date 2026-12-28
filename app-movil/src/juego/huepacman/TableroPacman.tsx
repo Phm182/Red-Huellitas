@@ -78,6 +78,17 @@ const LaberintoFondo = React.memo(function LaberintoFondo({
           fill={COLOR_PARED}
           stroke={COLOR_PARED_BORDE}
           strokeWidth={1}
+        />,
+        // Techo con luz: el bloque se lee como un ladrillo y no como un cuadrado.
+        <Rect
+          key={`l${x}_${y}`}
+          x={x * tileSize + tileSize * 0.2}
+          y={y * tileSize + tileSize * 0.14}
+          width={tileSize * 0.6}
+          height={tileSize * 0.24}
+          rx={tileSize * 0.12}
+          fill="#8F8FFF"
+          opacity={0.75}
         />
       );
     }

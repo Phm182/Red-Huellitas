@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.redhuellitas.app",
-      "versionCode": 12,
+      "versionCode": 13,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F766E",

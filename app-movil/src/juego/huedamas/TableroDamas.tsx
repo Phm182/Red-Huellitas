@@ -1,6 +1,8 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CasillaDamas } from '../../types/hueplay';
+import { GROSOR_MARCO, MarcaDestino, Marco } from '../comun/volumen';
 import { useTheme } from '../../theme/ThemeProvider';
 import { PiezaComida } from './PiezaComida';
 import { PiezaDamas } from './PiezaDamas';
@@ -25,6 +27,8 @@ type Props = {
   destinosLegales: CasillaDamas[];
   onTocarCasilla: (fila: number, col: number) => void;
   tamano: number;
+  /** Da vuelta el tablero, para que cada jugador tenga sus piezas abajo. */
+  girado?: boolean;
 };
 
 /**
@@ -40,15 +44,20 @@ export function TableroDamas({
   destinosLegales,
   onTocarCasilla,
   tamano,
+  girado = false,
 }: Props) {
   const { colors } = useTheme();
-  const celda = tamano / 8;
+  const interior = tamano - GROSOR_MARCO * 2;
+  const celda = interior / 8;
+  // Sólo cambia dónde se dibuja: tocar y validar sigue usando la casilla real.
+  const ver = (n: number) => (girado ? 7 - n : n);
 
   const esDestino = (f: number, c: number) => destinosLegales.some((d) => d.fila === f && d.col === c);
   const esSeleccion = (f: number, c: number) => seleccion?.fila === f && seleccion?.col === c;
 
   return (
-    <View style={[styles.tablero, { width: tamano, height: tamano }]}>
+    <Marco tamano={tamano} color="#5B3520">
+      <View style={[styles.tablero, { width: interior, height: interior }]}>
       {Array.from({ length: 8 }, (_, f) =>
         Array.from({ length: 8 }, (_, c) => {
           const oscura = (f + c) % 2 === 1;
@@ -61,24 +70,33 @@ export function TableroDamas({
                 {
                   width: celda,
                   height: celda,
-                  left: c * celda,
-                  top: f * celda,
-                  backgroundColor: oscura ? '#8C5A3C' : '#F4E4C9',
+                  left: ver(c) * celda,
+                  top: ver(f) * celda,
+                  backgroundColor: oscura ? '#8A5636' : '#F0DDBB',
                 },
                 esSeleccion(f, c) && { borderWidth: 3, borderColor: colors.primary },
               ]}
             >
-              {esDestino(f, c) ? <View style={[styles.destino, { backgroundColor: colors.primary }]} /> : null}
+              {esDestino(f, c) ? <MarcaDestino color={colors.primary} tamano={celda * 0.34} /> : null}
             </Pressable>
           );
         })
       )}
 
+      {/* La luz entra por arriba a la izquierda, igual que en las piezas. */}
+      <LinearGradient
+        colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.20)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+
       {piezas.map((p) => (
         <PiezaDamas
           key={p.id}
-          fila={p.fila}
-          col={p.col}
+          fila={ver(p.fila)}
+          col={ver(p.col)}
           lado={p.lado}
           esDama={p.esDama}
           tamano={celda}
@@ -88,19 +106,19 @@ export function TableroDamas({
       {piezasComiendose.map((p) => (
         <PiezaComida
           key={p.id}
-          fila={p.fila}
-          col={p.col}
+          fila={ver(p.fila)}
+          col={ver(p.col)}
           lado={p.lado}
           tamano={celda}
           onTerminada={p.onTerminada}
         />
       ))}
-    </View>
+      </View>
+    </Marco>
   );
 }
 
 const styles = StyleSheet.create({
   tablero: { position: 'relative' },
   casilla: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  destino: { width: '30%', height: '30%', borderRadius: 999, opacity: 0.85 },
 });

@@ -186,8 +186,10 @@ export function TableroHueMatch({
                       ? colors.primarySoft
                       : mal
                         ? 'rgba(220,60,60,0.22)'
-                        : 'transparent',
-                    borderColor: activa ? colors.primary : 'transparent',
+                        : (f + c) % 2 === 0
+                          ? 'rgba(255,255,255,0.10)'
+                          : 'rgba(255,255,255,0.04)',
+                    borderColor: activa ? '#FFFFFF' : 'transparent',
                   },
                 ]}
               >
@@ -214,7 +216,14 @@ export function TableroHueMatch({
 }
 
 const styles = StyleSheet.create({
-  grilla: { position: 'relative', alignSelf: 'center' },
+  grilla: {
+    position: 'relative',
+    alignSelf: 'center',
+    backgroundColor: '#2C2A57',
+    borderRadius: 16,
+    // Bandeja hundida: las figuras quedan apoyadas adentro.
+    boxShadow: 'inset 0px 4px 10px rgba(0,0,0,0.55), 0px 6px 14px rgba(0,0,0,0.25)',
+  },
   celda: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   fondo: {
     width: '92%',

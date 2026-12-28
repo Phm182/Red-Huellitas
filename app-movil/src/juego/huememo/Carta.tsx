@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
@@ -10,7 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { radii } from '../../theme/elevation';
+import { Baldosa } from '../comun/volumen';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Ficha } from '../huematch/Ficha';
 
@@ -40,13 +40,18 @@ export function CartaMemo({ tipo, lado, abierta, hecha, onPress, accessibilityLa
   const { colors } = useTheme();
 
   const giro = useSharedValue(abierta ? 1 : 0);
+  const alto = useSharedValue(0);
   const acierto = useSharedValue(0);
+  const monto = useRef(false);
 
   useEffect(() => {
     // Spring y no timing: el rebote al final es lo que da la sensación de
     // carta física, y es barato.
     giro.value = withSpring(abierta ? 1 : 0, { damping: 14, stiffness: 140 });
-  }, [abierta, giro]);
+    // Se despega de la mesa mientras se da vuelta.
+    if (monto.current) alto.value = withSequence(withTiming(1, { duration: 150 }), withSpring(0, { damping: 13, stiffness: 170 }));
+    monto.current = true;
+  }, [abierta, giro, alto]);
 
   useEffect(() => {
     if (!hecha) {
@@ -70,7 +75,7 @@ export function CartaMemo({ tipo, lado, abierta, hecha, onPress, accessibilityLa
       { rotateY: `${interpolate(giro.value, [0, 1], [180, 360])}deg` },
       { scale: 1 + acierto.value * 0.14 },
     ],
-    opacity: interpolate(giro.value, [0, 0.5, 1], [0, 0, 1]),
+    opacity: giro.value >= 0.5 ? 1 : 0,
   }));
 
   const estiloDorso = useAnimatedStyle(() => ({
@@ -78,39 +83,32 @@ export function CartaMemo({ tipo, lado, abierta, hecha, onPress, accessibilityLa
       { perspective: 700 },
       { rotateY: `${interpolate(giro.value, [0, 1], [0, 180])}deg` },
     ],
-    opacity: interpolate(giro.value, [0, 0.5, 1], [1, 0, 0]),
+    opacity: giro.value < 0.5 ? 1 : 0,
   }));
 
   const estiloCaja = useAnimatedStyle(() => ({
     // Las resueltas se apagan: dejan de ser tocables y no tienen que seguir
     // compitiendo por la atención con las que faltan.
-    opacity: hecha ? 0.55 : 1,
+    opacity: hecha ? 0.6 : 1,
+    transform: [{ translateY: -alto.value * lado * 0.12 }, { scale: 1 + alto.value * 0.1 }],
+    zIndex: alto.value > 0.05 ? 3 : 1,
   }));
 
   return (
     <Pressable onPress={onPress} style={styles.toque} accessibilityLabel={accessibilityLabel}>
       <Animated.View style={[styles.caja, estiloCaja]}>
-        <Animated.View
-          style={[
-            styles.cara,
-            estiloDorso,
-            { backgroundColor: colors.primary, borderColor: colors.border },
-          ]}
-        >
-          <Ionicons name="paw" size={lado * 0.34} color={colors.primaryText} />
+        <Animated.View style={[styles.cara, estiloDorso]}>
+          <Baldosa color={colors.primary} radio={12} grosor={5} style={styles.llena}>
+            <View style={styles.rombo}>
+              <Ionicons name="paw" size={lado * 0.34} color="rgba(255,255,255,0.92)" />
+            </View>
+          </Baldosa>
         </Animated.View>
 
-        <Animated.View
-          style={[
-            styles.cara,
-            estiloFrente,
-            {
-              backgroundColor: colors.surface,
-              borderColor: hecha ? colors.success : colors.border,
-            },
-          ]}
-        >
-          <Ficha tipo={tipo} size={lado * 0.6} />
+        <Animated.View style={[styles.cara, estiloFrente]}>
+          <Baldosa color="#FFFDF8" canto="#C9BFAA" radio={12} grosor={5} borde={hecha ? colors.success : undefined} style={styles.llena}>
+            <Ficha tipo={tipo} size={lado * 0.62} />
+          </Baldosa>
         </Animated.View>
       </Animated.View>
     </Pressable>
@@ -126,11 +124,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: radii.md,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
     // Sin esto se ven las dos caras encimadas a mitad del giro.
     backfaceVisibility: 'hidden',
+  },
+  llena: { flex: 1, width: '100%' },
+  rombo: {
+    padding: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.12)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.3)',
   },
 });

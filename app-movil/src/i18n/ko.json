@@ -174,6 +174,9 @@
     "conLogo": "로고 있음"
   },
   "common": {
+    "noEncontradaTitulo": "페이지를 찾을 수 없어요",
+    "noEncontradaTexto": "링크가 오래되었거나 더 이상 존재하지 않을 수 있어요.",
+    "irAlInicio": "홈으로",
     "opcional": "선택",
     "ok": "완료",
     "crear": "만들기",

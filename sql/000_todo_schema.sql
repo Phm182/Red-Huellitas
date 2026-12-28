@@ -1,11 +1,11 @@
 -- =============================================================================
--- Red Huellitas — schema completo (001 … 077)
+-- Red Huellitas — schema completo (001 … 078)
 --
 -- ARCHIVO GENERADO — no editar a mano.
 -- Se regenera con:  php inc/cli/build_schema.php
 -- Si agregás una migración a sql/, volvé a correr eso y commiteá el resultado.
 --
--- Última generación: 2026-12-28  ·  Migraciones incluidas: 77
+-- Última generación: 2026-12-28  ·  Migraciones incluidas: 78
 --
 -- Sirve para crear la base desde cero con la versión final del esquema:
 --   mysql --default-character-set=utf8mb4 -u root < sql/000_todo_schema.sql
@@ -6352,5 +6352,19 @@ SET @sql := IF(@mig = 0,
     'ALTER TABLE Pedido ADD INDEX IX_Pedido_EstadoFecha (Estado, MetodoPago, CreatedAt)',
     'SELECT 1');
 PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+
+-- -----------------------------------------------------------------------------
+-- 078_scrabble_enie.sql
+-- -----------------------------------------------------------------------------
+
+-- La Ñ y la N son letras distintas en Scrabble. Con utf8mb4_unicode_ci la base
+-- las trataba como iguales: ANO y AÑO chocaban en la clave y una de las dos
+-- quedaba afuera del diccionario.
+-- Después de correrla hay que volver a pasar
+--   php inc/cli/importar_diccionario_scrabble.php
+-- que agrega sólo las palabras que faltan.
+ALTER TABLE ScrabbleDiccionario
+  MODIFY Palabra VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL;
 
 

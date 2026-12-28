@@ -1,20 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
+import { Disco, matiz, PiezaMovil } from '../comun/volumen';
 
-/** Madera oscura para el retador, madera clara para el retado — no rosa/azul: acá el color es el tablero. */
+/** Madera oscura para el retador, madera clara para el retado. */
 export const COLOR_FICHA_DAMAS: Record<1 | 2, string> = {
-  1: '#6B4226',
-  2: '#F1D9A0',
+  1: '#7A4526',
+  2: '#EDD29A',
 };
 
 type Props = {
@@ -26,73 +19,41 @@ type Props = {
   resaltada?: boolean;
 };
 
-/**
- * Una ficha de Damas que se desliza entre casillas.
- *
- * A diferencia de `FichaCae` (que sólo cae en Y porque en Conecta4 las fichas
- * no se mueven una vez puestas), acá la posición cambia en los dos ejes cada
- * vez que la pieza se mueve o come — por eso anima `translateX`/`translateY`
- * juntos en vez de detectar una transición de "vacío a ocupado".
- */
+const CORONA = 'M22 66 L16 34 L35 49 L50 26 L65 49 L84 34 L78 66 Z';
+
+/** Una ficha de Damas. Al coronar se le apoya la corona dorada encima. */
 export function PiezaDamas({ fila, col, lado, esDama, tamano, resaltada }: Props) {
-  const x = useSharedValue(col * tamano);
-  const y = useSharedValue(fila * tamano);
-  const escalaCorona = useSharedValue(esDama ? 1 : 0);
+  const corona = useSharedValue(esDama ? 1 : 0);
   const eraDama = useRef(esDama);
 
   useEffect(() => {
-    x.value = withTiming(col * tamano, { duration: 260, easing: Easing.out(Easing.quad) });
-    y.value = withTiming(fila * tamano, { duration: 260, easing: Easing.out(Easing.quad) });
-  }, [fila, col, tamano, x, y]);
-
-  useEffect(() => {
     if (!eraDama.current && esDama) {
-      // Pop al coronar: crece de golpe y vuelve con un rebote chico.
-      escalaCorona.value = withSequence(
-        withTiming(1.5, { duration: 180 }),
-        withSpring(1, { damping: 9, stiffness: 180 })
-      );
+      corona.value = withSequence(withTiming(1.7, { duration: 220 }), withSpring(1, { damping: 8, stiffness: 190 }));
     } else {
-      escalaCorona.value = esDama ? 1 : 0;
+      corona.value = esDama ? 1 : 0;
     }
     eraDama.current = esDama;
-  }, [esDama, escalaCorona]);
+  }, [esDama, corona]);
 
-  const estiloPosicion = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }, { translateY: y.value }],
-  }));
   const estiloCorona = useAnimatedStyle(() => ({
-    opacity: escalaCorona.value,
-    transform: [{ scale: escalaCorona.value }],
+    opacity: Math.min(1, corona.value),
+    transform: [{ translateY: -tamano * 0.05 - Math.max(0, corona.value - 1) * tamano * 0.5 }, { scale: corona.value }],
   }));
 
-  const color = COLOR_FICHA_DAMAS[lado];
-  const colorCorona = lado === 1 ? COLOR_FICHA_DAMAS[2] : COLOR_FICHA_DAMAS[1];
-  const radio = tamano * 0.38;
-
+  const lc = tamano * 0.5;
   return (
-    <Animated.View
-      style={[styles.wrap, { width: tamano, height: tamano }, estiloPosicion]}
-      pointerEvents="none"
-    >
-      <Svg width={tamano} height={tamano} viewBox={`0 0 ${tamano} ${tamano}`}>
-        <Circle
-          cx={tamano / 2}
-          cy={tamano / 2}
-          r={radio}
-          fill={color}
-          stroke={resaltada ? '#FFFFFF' : 'rgba(0,0,0,0.25)'}
-          strokeWidth={resaltada ? 3 : 1.5}
-        />
-      </Svg>
-      <Animated.View style={[styles.corona, estiloCorona]} pointerEvents="none">
-        <Ionicons name="star" size={tamano * 0.34} color={colorCorona} />
+    <PiezaMovil fila={fila} col={col} tamano={tamano} elegida={resaltada}>
+      <Disco color={COLOR_FICHA_DAMAS[lado]} tamano={tamano} />
+      <Animated.View style={[styles.corona, estiloCorona]}>
+        <Svg width={lc} height={lc} viewBox="0 0 100 100">
+          <Path d={CORONA} transform="translate(0 7)" fill={matiz('#D9A32B', -0.55)} />
+          <Path d={CORONA} fill="#F3C64B" stroke="#FFF0B8" strokeWidth="3" strokeLinejoin="round" />
+        </Svg>
       </Animated.View>
-    </Animated.View>
+    </PiezaMovil>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', top: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
-  corona: { position: 'absolute' },
+  corona: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });

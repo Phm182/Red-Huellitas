@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Baldosa } from '../comun/volumen';
 import { FichaRummy } from '../../types/hueplay';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -36,7 +37,7 @@ export function Carta({ carta, tamano = 44, seleccionada, onPress, bocaAbajo }: 
   const opacidad = useSharedValue(0);
 
   useEffect(() => {
-    entrada.value = withTiming(1, { duration: 220 });
+    entrada.value = withSpring(1, { damping: 12, stiffness: 220 });
     opacidad.value = withTiming(1, { duration: 180 });
     // Sólo al montar: el pop de entrada no se repite en cada re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -49,33 +50,44 @@ export function Carta({ carta, tamano = 44, seleccionada, onPress, bocaAbajo }: 
   const estiloAnimado = useAnimatedStyle(() => ({
     opacity: opacidad.value,
     transform: [
-      { translateY: seleccionada ? -tamano * 0.18 : 0 },
+      { translateY: -(escala.value - 1) * tamano * 1.8 },
       { scale: escala.value * entrada.value },
     ],
   }));
 
   if (bocaAbajo) {
-    return <Animated.View style={[styles.ficha, styles.dorso, { width: tamano, height: alto }, estiloAnimado]} />;
+    return (
+      <Animated.View style={estiloAnimado}>
+        <Baldosa color="#3D7DD8" canto="#1E4687" radio={tamano * 0.18} grosor={tamano * 0.1} style={{ width: tamano, height: alto }}>
+          <MaterialCommunityIcons name="paw" size={tamano * 0.5} color="rgba(255,255,255,0.35)" />
+        </Baldosa>
+      </Animated.View>
+    );
   }
 
   const esComodin = carta.color === -1;
   const color = esComodin ? '#B8860B' : COLORES[carta.color] ?? COLORES[0];
 
   return (
-    <AnimatedPressable
-      onPress={onPress}
-      disabled={!onPress}
-      style={[
-        styles.ficha,
-        { width: tamano, height: alto, borderColor: seleccionada ? '#3D8BE8' : '#D8D2C4' },
-        estiloAnimado,
-      ]}
-    >
-      {esComodin ? (
-        <MaterialCommunityIcons name="star-four-points" size={tamano * 0.5} color={color} />
-      ) : (
-        <Text style={[styles.valor, { color, fontSize: tamano * 0.42 }]}>{carta.valor}</Text>
-      )}
+    <AnimatedPressable onPress={onPress} disabled={!onPress} style={estiloAnimado}>
+      <Baldosa
+        color="#FAF4E4"
+        canto="#BBAA82"
+        radio={tamano * 0.18}
+        grosor={tamano * 0.11}
+        borde={seleccionada ? '#3D8BE8' : undefined}
+        style={{ width: tamano, height: alto }}
+      >
+        {esComodin ? (
+          <MaterialCommunityIcons name="star-four-points" size={tamano * 0.52} color={color} />
+        ) : (
+          <>
+            <Text style={[styles.valor, { color, fontSize: tamano * 0.46, lineHeight: tamano * 0.56 }]}>{carta.valor}</Text>
+            {/* El hoyito de abajo, como en las fichas de verdad: además repite el color. */}
+            <View style={[styles.hoyo, { width: tamano * 0.24, height: tamano * 0.24, backgroundColor: color }]} />
+          </>
+        )}
+      </Baldosa>
     </AnimatedPressable>
   );
 }
@@ -94,19 +106,14 @@ export function ManoRivalOculta({ cantidad, tamano = 30 }: { cantidad: number; t
 }
 
 const styles = StyleSheet.create({
-  ficha: {
-    backgroundColor: '#FBF8F0',
-    borderWidth: 2,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 2,
+  hoyo: {
+    borderRadius: 999,
+    marginTop: 2,
+    borderTopWidth: 2,
+    borderTopColor: 'rgba(0,0,0,0.4)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.8)',
   },
-  dorso: { backgroundColor: '#3D8BE8' },
   valor: { fontFamily: 'System', fontWeight: '700' },
   filaOculta: { flexDirection: 'row', alignItems: 'center' },
 });

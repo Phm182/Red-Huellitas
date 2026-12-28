@@ -1,5 +1,7 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Baldosa } from '../comun/volumen';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
 import { RH_SCRABBLE_VALORES } from './constantes';
@@ -21,33 +23,41 @@ type Props = {
 export function FichaAtril({ letra, resaltada, marcada, onPress }: Props) {
   const { colors } = useTheme();
   const esComodin = letra === '*';
+  const alto = useSharedValue(0);
+
+  useEffect(() => {
+    // La elegida se asoma del atril.
+    alto.value = withSpring(resaltada || marcada ? 1 : 0, { damping: 12, stiffness: 260 });
+  }, [resaltada, marcada, alto]);
+
+  const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: -alto.value * 9 }, { scale: 1 + alto.value * 0.08 }] }));
+
+  const activa = resaltada || marcada;
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={[
-        styles.ficha,
-        {
-          backgroundColor: '#F4E4C9',
-          borderColor: resaltada || marcada ? colors.primary : 'rgba(0,0,0,0.25)',
-          borderWidth: resaltada || marcada ? 3 : 1.5,
-        },
-      ]}
-    >
-      <Text style={styles.letra}>{esComodin ? '' : letra}</Text>
-      {!esComodin ? <Text style={styles.valor}>{RH_SCRABBLE_VALORES[letra] ?? 0}</Text> : null}
+    <Pressable onPress={onPress}>
+      {({ pressed }) => (
+        <Animated.View style={estilo}>
+          <Baldosa
+            color="#F3DFB4"
+            canto="#A97F45"
+            radio={7}
+            grosor={5}
+            hundida={pressed}
+            borde={activa ? colors.primary : undefined}
+            style={styles.ficha}
+          >
+            <Text style={styles.letra}>{esComodin ? '' : letra}</Text>
+            {!esComodin ? <Text style={styles.valor}>{RH_SCRABBLE_VALORES[letra] ?? 0}</Text> : null}
+          </Baldosa>
+        </Animated.View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  ficha: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  ficha: { width: 41, height: 46 },
   letra: { fontFamily: fonts.displaySemi, fontSize: 18, color: '#3A2E1F' },
   valor: { position: 'absolute', bottom: 2, right: 4, fontSize: 9, color: '#6B5A3E', fontFamily: fonts.bodySemi },
 });

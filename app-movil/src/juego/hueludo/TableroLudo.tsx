@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { matiz } from '../comun/volumen';
 
 /**
  * Geometría del tablero de HueLudo: una grilla de 15x15 casillas. Cada
@@ -102,9 +103,35 @@ export function TableroLudo({ tamano, variante = 'clasico' }: Props) {
   const cell = tamano / 15;
 
   return (
-    <View style={{ width: tamano, height: tamano }}>
+    <View
+      style={{
+        width: tamano,
+        height: tamano,
+        borderRadius: 14,
+        overflow: 'hidden',
+        boxShadow: '0px 6px 14px rgba(0,0,0,0.3)',
+      }}
+    >
       <Svg width={tamano} height={tamano} viewBox="0 0 300 300">
-        <Rect x={0} y={0} width={300} height={300} fill="#F7F3EC" />
+        <Defs>
+          {COLOR_JUGADOR.map((c, i) => (
+            <React.Fragment key={c}>
+              <LinearGradient id={`corral${i}`} x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor={matiz(c, 0.35)} />
+                <Stop offset="1" stopColor={matiz(c, -0.18)} />
+              </LinearGradient>
+              <RadialGradient id={`hoyo${i}`} cx="50%" cy="65%" r="60%">
+                <Stop offset="0" stopColor={matiz(c, 0.35)} />
+                <Stop offset="1" stopColor={matiz(c, -0.45)} />
+              </RadialGradient>
+            </React.Fragment>
+          ))}
+          <LinearGradient id="maderaLudo" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#F9EED6" />
+            <Stop offset="1" stopColor="#E2CDA2" />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={300} height={300} fill="url(#maderaLudo)" />
 
         {/* Corrales de salida, uno por jugador, en cada esquina. */}
         {[
@@ -120,25 +147,25 @@ export function TableroLudo({ tamano, variante = 'clasico' }: Props) {
               width={120}
               height={120}
               rx={12}
-              fill={COLOR_JUGADOR[jugador]}
-              opacity={0.22}
+              fill={`url(#corral${jugador})`}
             />
+            {/* Escalón hacia la zona de fichas. */}
+            <Rect x={c * 20 + 14} y={r * 20 + 11} width={92} height={92} rx={10} fill={matiz(COLOR_JUGADOR[jugador], -0.45)} />
             <Rect
               x={c * 20 + 14}
               y={r * 20 + 14}
               width={92}
               height={92}
               rx={10}
-              fill="#FFFFFF"
+              fill="#FDF7E8"
             />
             {CORRAL[jugador].map(([cr, cc], i) => (
               <Circle
                 key={`corral-slot-${jugador}-${i}`}
                 cx={cc * 20 + 10}
                 cy={cr * 20 + 10}
-                r={7}
-                fill={COLOR_JUGADOR[jugador]}
-                opacity={0.35}
+                r={9}
+                fill={`url(#hoyo${jugador})`}
               />
             ))}
           </React.Fragment>
@@ -146,14 +173,18 @@ export function TableroLudo({ tamano, variante = 'clasico' }: Props) {
 
         {/* Camino compartido: una casilla por índice del anillo de 52. */}
         {PATH.map(([r, c], i) => (
+          <Rect key={`canto-${i}`} x={c * 20 + 1} y={r * 20 + 3} width={18} height={18} rx={3} fill="#A98A56" />
+        ))}
+        {PATH.map(([r, c], i) => (
           <Rect
+            rx={3}
             key={`path-${i}`}
             x={c * 20 + 1}
             y={r * 20 + 1}
             width={18}
             height={18}
-            fill={SAFE_CELLS.has(`${r},${c}`) ? '#FFE9B0' : '#FFFFFF'}
-            stroke="#E3D9C6"
+            fill={SAFE_CELLS.has(`${r},${c}`) ? '#FFDF8E' : '#FFFBF0'}
+            stroke="#CDB88D"
             strokeWidth={1}
           />
         ))}
@@ -200,15 +231,22 @@ export function TableroLudo({ tamano, variante = 'clasico' }: Props) {
               y={r * 20 + 1}
               width={18}
               height={18}
-              fill={COLOR_JUGADOR[jugador]}
-              opacity={0.45}
+              rx={3}
+              fill={`url(#corral${jugador})`}
+              stroke={matiz(COLOR_JUGADOR[jugador], -0.35)}
+              strokeWidth={0.8}
             />
           ))
         )}
 
         {/* Centro: 4 triángulos de color apuntando al medio, la meta. */}
-        <Rect x={126} y={126} width={48} height={48} fill="#FFFFFF" stroke="#E3D9C6" strokeWidth={1} />
-        <Circle cx={150} cy={150} r={16} fill="#FFD166" opacity={0.8} />
+        {['M120 120 L120 180 L150 150 Z', 'M120 120 L180 120 L150 150 Z', 'M180 120 L180 180 L150 150 Z', 'M120 180 L180 180 L150 150 Z'].map(
+          (d, jugador) => (
+            <Path key={d} d={d} fill={`url(#corral${jugador})`} stroke="#FDF7E8" strokeWidth={1.5} />
+          )
+        )}
+        <Circle cx={150} cy={152} r={13} fill="#9A6A12" />
+        <Circle cx={150} cy={149} r={13} fill="#FFD166" stroke="#FFF1C2" strokeWidth={1.5} />
       </Svg>
     </View>
   );

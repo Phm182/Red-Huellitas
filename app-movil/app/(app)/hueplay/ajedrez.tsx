@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } 
 import { hueplayApi } from '../../../src/api/hueplayApi';
 import { CelebracionPatitas } from '../../../src/juego/comun/CelebracionPatitas';
 import { PiezaActivaAjedrez, PiezaComiendoseAjedrez, TableroAjedrez } from '../../../src/juego/hueajedrez/TableroAjedrez';
+import { FiguraAjedrez } from '../../../src/juego/hueajedrez/FiguraAjedrez';
 import { TipoPieza } from '../../../src/juego/hueajedrez/PiezaAjedrez';
 import { Casilla, HuePlayDesafio, JugadaAjedrez, MovimientoLegalAjedrez } from '../../../src/types/hueplay';
 import { radii } from '../../../src/theme/elevation';
@@ -309,6 +310,10 @@ export default function AjedrezScreen() {
   const gane = terminado && !tablas && desafio.ganadorUserId !== desafio.otro.userId;
   const tamanoTablero = Math.min(width - 24, 400);
   const rival = desafio.otro.username ? `@${desafio.otro.username}` : desafio.otro.nombreCompleto;
+  // Las blancas son del que empieza, y quién empieza sale de la semilla
+  // (ver rh_desafio_tablero_inicial).
+  const blancas: 1 | 2 = desafio.semilla % 2 === 0 ? 1 : 2;
+  const miColor: 1 | 2 = miLado === blancas ? 1 : 2;
   const miRey = piezas.find((p) => p.lado === miLado && p.tipo === 'K');
   const casillaJaque = enJaque && miRey ? { fila: miRey.fila, col: miRey.col } : null;
 
@@ -319,7 +324,7 @@ export default function AjedrezScreen() {
     >
       <View style={[styles.marcador, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.jugador}>
-          <Text style={{ fontSize: 20 }}>{miLado === 1 ? '♔' : '♚'}</Text>
+          <FiguraAjedrez tipo="K" lado={miColor} tamano={28} />
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }}>{t('hueplay.ajedrez.vos')}</Text>
         </View>
         <Text style={{ color: colors.textMuted, fontSize: 12 }}>
@@ -329,7 +334,7 @@ export default function AjedrezScreen() {
           <Text style={{ color: colors.text, fontFamily: fonts.bodySemi }} numberOfLines={1}>
             {desafio.esRivalIA ? t('hueplay.jugandoContraIA') : rival}
           </Text>
-          <Text style={{ fontSize: 20 }}>{miLado === 1 ? '♚' : '♔'}</Text>
+          <FiguraAjedrez tipo="K" lado={miColor === 1 ? 2 : 1} tamano={28} />
         </View>
       </View>
 
@@ -390,6 +395,8 @@ export default function AjedrezScreen() {
             enJaque={casillaJaque}
             onTocarCasilla={onTocarCasilla}
             tamano={tamanoTablero}
+            girado={miLado === 1}
+            blancas={blancas}
           />
         </View>
 
@@ -443,6 +450,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.md,
     padding: 12,
+    // Fijo: si cambia de alto con cada cartel, el tablero salta.
+    minHeight: 48,
     marginTop: 10,
     marginBottom: 12,
     alignSelf: 'stretch',

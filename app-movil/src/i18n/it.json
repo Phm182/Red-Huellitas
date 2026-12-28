@@ -174,6 +174,9 @@
     "conLogo": "Con logo"
   },
   "common": {
+    "noEncontradaTitulo": "Pagina non trovata",
+    "noEncontradaTexto": "Il link potrebbe essere vecchio o non esistere più.",
+    "irAlInicio": "Vai alla home",
     "opcional": "facoltativo",
     "ok": "Fatto",
     "crear": "Crea",
