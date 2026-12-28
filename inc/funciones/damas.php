@@ -272,7 +272,18 @@ function rh_damas_aplicar(string $tablero, array $movimiento): string
     }
     $tablero[rh_damas_indice($hasta['fila'], $hasta['col'])] = $pieza;
 
-    return $tablero;
+    // Jugadas seguidas de damas sin comer (para el empate), después de las 64 casillas.
+    $comio = array_filter($movimiento['saltos'], fn ($s) => $s['comida'] !== null) !== [];
+    $avanza = $comio || $movimiento['corona'] || !rh_damas_es_dama($pieza);
+    $quietas = $avanza ? 0 : min(999, (int) substr($tablero, 64, 3) + 1);
+
+    return substr($tablero, 0, 64) . sprintf('%03d', $quietas);
+}
+
+/** 40 jugadas de cada uno moviendo sólo damas y sin comer: empate. Si no, dama contra dama no termina. */
+function rh_damas_empate(string $tablero): bool
+{
+    return (int) substr($tablero, 64, 3) >= 80;
 }
 
 /** $lado se quedó sin fichas o sin movimientos legales → pierde. */
@@ -360,8 +371,11 @@ function rh_damas_ia_elegir(string $tablero, int $lado, int $profundidad = RH_DA
 }
 
 /** Puntos que deja una partida de Damas. Mismo criterio que rh_c4_puntos(). */
-function rh_damas_puntos(bool $gano): int
+function rh_damas_puntos(bool $gano, bool $tablas = false): int
 {
+    if ($tablas) {
+        return 60;
+    }
     return $gano ? 120 : 30;
 }
 
@@ -371,7 +385,7 @@ function rh_damas_puntos(bool $gano): int
  * como `damas_mover.php` (la respuesta del bot tras la jugada humana), cada
  * uno decide cómo persistir el resultado.
  *
- * @return array{tablero: string, jugada: ?array, terminoLado: ?int} `terminoLado`
+ * @return array{tablero: string, jugada: ?array, terminoLado: ?int, tablas: bool} `terminoLado`
  *         es 1 o 2 si ESE lado se quedó sin movimientos después de esta
  *         jugada (perdió), o `null` si la partida sigue.
  */
@@ -380,7 +394,7 @@ function rh_damas_turno_ia(string $tablero, int $ladoIA): array
     // La IA no tiene movimiento propio: pierde sin llegar a jugar (posición
     // heredada ya bloqueada — no debería pasar en la práctica, pero se cubre).
     if (rh_damas_termino($tablero, $ladoIA)) {
-        return ['tablero' => $tablero, 'jugada' => null, 'terminoLado' => $ladoIA];
+        return ['tablero' => $tablero, 'jugada' => null, 'terminoLado' => $ladoIA, 'tablas' => false];
     }
 
     $mov = rh_damas_ia_elegir($tablero, $ladoIA);
@@ -389,5 +403,10 @@ function rh_damas_turno_ia(string $tablero, int $ladoIA): array
     $rival = $ladoIA === 1 ? 2 : 1;
     $terminoLado = rh_damas_termino($tablero, $rival) ? $rival : null;
 
-    return ['tablero' => $tablero, 'jugada' => $mov, 'terminoLado' => $terminoLado];
+    return [
+        'tablero' => $tablero,
+        'jugada' => $mov,
+        'terminoLado' => $terminoLado,
+        'tablas' => $terminoLado === null && rh_damas_empate($tablero),
+    ];
 }

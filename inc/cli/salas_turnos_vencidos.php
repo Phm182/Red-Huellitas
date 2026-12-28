@@ -61,6 +61,12 @@ foreach ($vencidas as $sala) {
             continue;
         }
 
+        // Releer con la sala tomada: alguien pudo jugar justo ahora.
+        $sala = rh_sala_obtener($conn, (int) $sala['SalaId']);
+        if (!$sala || $sala['Estado'] !== 'jugando' || strtotime((string) $sala['TurnoVenceEn']) > time()) {
+            continue;
+        }
+
         if ($sala['JuegoCodigo'] === 'hueludo') {
             rh_ludo_sala_actualizar($conn, $sala);
         } elseif ($sala['JuegoCodigo'] === 'hueludoroyal') {

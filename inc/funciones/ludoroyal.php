@@ -235,6 +235,10 @@ function rh_ludoroyal_movimientos_legales(array $estado, int $jugador, int $dado
             continue;
         }
 
+        if ($f['pos'] === RH_LUDO_HOME) {
+            continue; // Ya llegó: no se mueve más (con el rebote volvía a salir y la partida no terminaba).
+        }
+
         if ($f['pos'] >= 51) {
             $destino = $f['pos'] + $dado;
             if ($destino > RH_LUDO_HOME) {

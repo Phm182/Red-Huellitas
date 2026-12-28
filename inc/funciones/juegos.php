@@ -903,11 +903,21 @@ function rh_juego_resolver_desafio(mysqli $conn, array $desafio): array
     $ganador = $pr === $pt ? null : ($pr > $pt ? $retador : $retado);
 
     $stmt = $conn->prepare(
-        "UPDATE JuegoDesafio SET Estado = 'terminado', GanadorUserId = ? WHERE DesafioId = ?"
+        "UPDATE JuegoDesafio SET Estado = 'terminado', GanadorUserId = ?
+          WHERE DesafioId = ? AND Estado IN ('pendiente','aceptado')"
     );
     $stmt->bind_param('ii', $ganador, $desafio['DesafioId']);
     $stmt->execute();
+    $loCerreYo = $stmt->affected_rows > 0;
     $stmt->close();
+
+    // Si los dos terminan a la vez, lo cierra uno solo: si no, la victoria se
+    // contaba dos veces.
+    if (!$loCerreYo) {
+        return ['cerrado' => false, 'yaEstaba' => true, 'ganadorUserId' => $ganador];
+    }
+
+    rh_juego_registrar_historial_par($conn, $retador, $retado, $desafio['JuegoCodigo'], $ganador);
 
     if ($ganador !== null) {
         $perdedor = $ganador === $retador ? $retado : $retador;
@@ -981,7 +991,8 @@ function rh_juego_serializar_desafio(mysqli $conn, array $d, int $yo): array
     // muchas veces— sino de a quién apunta el turno.
     $esMiTurno = $modo === 'turnos'
         ? ((int) ($d['TurnoDeUserId'] ?? 0) === $yo && in_array($d['Estado'], ['pendiente', 'aceptado'], true))
-        : !$misPuntos;
+        // `=== null` y no `!`: sacar 0 puntos también es haber jugado.
+        : ($misPuntos === null && in_array($d['Estado'], ['pendiente', 'aceptado'], true));
 
     return [
         'desafioId' => (int) $d['DesafioId'],
@@ -990,7 +1001,10 @@ function rh_juego_serializar_desafio(mysqli $conn, array $d, int $yo): array
         'estado' => $d['Estado'],
         'soyRetador' => $soyRetador,
         'semilla' => (int) $d['Semilla'],
-        'tablero' => $d['Tablero'] ?? null,
+        // En damas lo que sigue a las 64 casillas es un contador interno.
+        'tablero' => $d['JuegoCodigo'] === 'huedamas' && $d['Tablero'] !== null
+            ? substr($d['Tablero'], 0, 64)
+            : ($d['Tablero'] ?? null),
         'turnoDeUserId' => isset($d['TurnoDeUserId']) && $d['TurnoDeUserId'] !== null
             ? (int) $d['TurnoDeUserId']
             : null,

@@ -21,6 +21,7 @@ if ($salaId <= 0) {
     json_error('Falta la sala');
 }
 
+rh_sala_bloquear($conn, $salaId);
 $stmt = $conn->prepare("SELECT * FROM JuegoSala WHERE SalaId = ? AND Estado = 'esperando' AND EsPublica = 1");
 $stmt->bind_param('i', $salaId);
 $stmt->execute();

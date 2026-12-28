@@ -20,8 +20,14 @@ $stmt = $conn->prepare(
             d.PuntosRetador, d.PuntosRetado
        FROM TorneoPartida tp
        JOIN JuegoDesafio d ON d.DesafioId = tp.DesafioId
-      WHERE tp.Estado = 'jugando' AND tp.VenceEn IS NOT NULL AND tp.VenceEn <= NOW()
-        AND d.Estado IN ('pendiente','aceptado')"
+      WHERE tp.Estado = 'jugando'
+        AND (
+              (tp.VenceEn IS NOT NULL AND tp.VenceEn <= NOW())
+              -- Puntaje: si alguien no jugó, el duelo vence solo y sin esto el
+              -- torneo quedaba esperando para siempre.
+              OR (d.Modo = 'puntaje' AND (d.Estado = 'expirado' OR d.ExpiraEn <= NOW()))
+            )
+        AND d.Estado IN ('pendiente','aceptado','expirado')"
 );
 $stmt->execute();
 $vencidas = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -41,7 +47,7 @@ foreach ($vencidas as $v) {
 
     if ($v['Modo'] === 'turnos') {
         // Lo cierra el vencimiento de plazo de partida (tablas); el hook de
-        // torneo desempata (gana A si vino null) y avanza.
+        // torneo desempata (sorteo si vino null) y avanza.
         $conn->query("UPDATE JuegoDesafio SET PartidaVenceEn = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE DesafioId = $did");
         rh_juego_expirar_partidas($conn, 0);
     } else {
@@ -50,15 +56,15 @@ foreach ($vencidas as $v) {
         $pr = $v['PuntosRetador'];
         $pt = $v['PuntosRetado'];
         if ($pr !== null && $pt !== null) {
-            $ganador = (int) $pr === (int) $pt ? $ret : ((int) $pr > (int) $pt ? $ret : $rvl);
+            $ganador = (int) $pr === (int) $pt ? [$ret, $rvl][random_int(0, 1)] : ((int) $pr > (int) $pt ? $ret : $rvl);
         } elseif ($pr !== null) {
             $ganador = $ret;
         } elseif ($pt !== null) {
             $ganador = $rvl;
         } else {
-            $ganador = $ret; // nadie jugó: walkover al primero
+            $ganador = [$ret, $rvl][random_int(0, 1)]; // nadie jugó: se sortea
         }
-        $st = $conn->prepare("UPDATE JuegoDesafio SET Estado = 'terminado', GanadorUserId = ? WHERE DesafioId = ? AND Estado IN ('pendiente','aceptado')");
+        $st = $conn->prepare("UPDATE JuegoDesafio SET Estado = 'terminado', GanadorUserId = ? WHERE DesafioId = ? AND Estado IN ('pendiente','aceptado','expirado')");
         $st->bind_param('ii', $ganador, $did);
         $st->execute();
         $st->close();

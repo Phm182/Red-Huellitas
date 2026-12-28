@@ -119,6 +119,9 @@ if ($cierre['cerrado']) {
     $stmt->execute();
     $d = $stmt->get_result()->fetch_assoc();
     $stmt->close();
+} elseif ($cierre['yaEstaba'] ?? false) {
+    $d['Estado'] = 'terminado';
+    $d['GanadorUserId'] = $cierre['ganadorUserId'];
 } else {
     rh_notificar(
         $conn,

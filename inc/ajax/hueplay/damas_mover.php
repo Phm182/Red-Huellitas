@@ -84,6 +84,7 @@ $tablero = rh_damas_aplicar($tablero, $movimiento);
 $movimientos = (int) $d['Movimientos'] + 1;
 
 $gane = rh_damas_termino($tablero, $rivalLado);
+$tablas = !$gane && rh_damas_empate($tablero);
 
 // Paso 1: persistir el tablero. El `WHERE TurnoDeUserId = ?` es el guard de
 // concurrencia: si dos jugadas llegaran a la vez, la segunda no encuentra fila.
@@ -104,11 +105,11 @@ $jugadaIA = null;
 $progreso = null;
 $perdiste = false;
 
-if ($gane) {
-    $puntosRetador = rh_damas_puntos($userId === $retador);
-    $puntosRetado = rh_damas_puntos($userId === $retado);
+if ($gane || $tablas) {
+    $puntosRetador = rh_damas_puntos($gane && $userId === $retador, $tablas);
+    $puntosRetado = rh_damas_puntos($gane && $userId === $retado, $tablas);
     $d['Tablero'] = $tablero;
-    $resultado = rh_juego_cerrar_desafio_turnos($conn, $d, $userId, $puntosRetador, $puntosRetado);
+    $resultado = rh_juego_cerrar_desafio_turnos($conn, $d, $gane ? $userId : null, $puntosRetador, $puntosRetado);
     $progreso = $userId === $retador ? $resultado['progresoRetador'] : $resultado['progresoRetado'];
 } elseif (rh_juego_es_bot($conn, $rival)) {
     // El bot responde en el mismo request: nunca hay polling esperándolo.
@@ -117,13 +118,14 @@ if ($gane) {
     $jugadaIA = $resultado['jugada'];
     $movimientos += $jugadaIA !== null ? 1 : 0;
 
-    if ($resultado['terminoLado'] !== null) {
+    if ($resultado['terminoLado'] !== null || $resultado['tablas']) {
+        $tablas = $resultado['tablas'];
         // terminoLado === miLado -> perdí yo; terminoLado === rivalLado -> el
         // bot se quedó sin movimiento propio (no debería pasar, se cubre igual).
-        $ganador = $resultado['terminoLado'] === $miLado ? $rival : $userId;
-        $perdiste = $ganador !== $userId;
-        $puntosRetador = rh_damas_puntos($ganador === $retador);
-        $puntosRetado = rh_damas_puntos($ganador === $retado);
+        $ganador = $tablas ? null : ($resultado['terminoLado'] === $miLado ? $rival : $userId);
+        $perdiste = $ganador === $rival;
+        $puntosRetador = rh_damas_puntos($ganador === $retador, $tablas);
+        $puntosRetado = rh_damas_puntos($ganador === $retado, $tablas);
 
         $stmt = $conn->prepare('UPDATE JuegoDesafio SET Tablero = ?, Movimientos = ? WHERE DesafioId = ?');
         $stmt->bind_param('sii', $tablero, $movimientos, $desafioId);
@@ -160,5 +162,6 @@ json_success([
     'jugadaIA' => $jugadaIA !== null ? ['saltos' => $jugadaIA['saltos'], 'corono' => $jugadaIA['corona'] ? $jugadaIA['hasta'] : null] : null,
     'gane' => $gane,
     'perdiste' => $perdiste,
+    'tablas' => $tablas,
     'progreso' => $progreso,
 ]);

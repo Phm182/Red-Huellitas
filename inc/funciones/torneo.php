@@ -22,6 +22,8 @@ const RH_TORNEO_ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const RH_TORNEO_TAMANOS = [4, 8, 16];
 const RH_TORNEO_PUNTOS_GANAR = 3;
 const RH_TORNEO_PUNTOS_EMPATE = 1;
+/** Empates que se toleran en una llave antes de sortear quién pasa. */
+const RH_TORNEO_REVANCHAS = 3;
 
 function rh_torneo_codigo_nuevo(mysqli $conn): string
 {
@@ -40,8 +42,23 @@ function rh_torneo_codigo_nuevo(mysqli $conn): string
     return $codigo;
 }
 
+/**
+ * Trae el torneo y lo toma hasta que termine el pedido: si varios se anotan (o
+ * cierran su partida) a la vez, entraban de más y la llave se armaba repetida.
+ */
 function rh_torneo_obtener(mysqli $conn, int $torneoId): ?array
 {
+    static $tomados = [];
+    if (!isset($tomados[$torneoId])) {
+        $tomados[$torneoId] = true;
+        $nombre = 'rh_torneo_' . $torneoId;
+        $stmt = $conn->prepare('SELECT GET_LOCK(?, 8)');
+        $stmt->bind_param('s', $nombre);
+        $stmt->execute();
+        $stmt->get_result();
+        $stmt->close();
+    }
+
     $stmt = $conn->prepare('SELECT * FROM Torneo WHERE TorneoId = ?');
     $stmt->bind_param('i', $torneoId);
     $stmt->execute();
@@ -496,11 +513,16 @@ function rh_torneo_al_cerrar_desafio(mysqli $conn, int $desafioId, ?int $ganador
     $a = (int) $partida['UserIdA'];
     $b = (int) $partida['UserIdB'];
 
-    // En liga un empate no tiene ganador; en eliminación no puede haber
-    // empate real (el motor de cada juego siempre define uno para el duelo),
-    // pero por las dudas: si vino null, gana el jugador A.
+    // En liga un empate no tiene ganador. En eliminación alguien tiene que
+    // pasar: se juega la revancha mientras quede tiempo de ronda, y después de
+    // tres empates (o sin tiempo) se sortea.
     if ($torneo['Formato'] === 'eliminacion' && $ganadorUserId === null) {
-        $ganadorUserId = $a;
+        $hayTiempo = $partida['VenceEn'] === null || strtotime($partida['VenceEn']) > time();
+        if ($hayTiempo && rh_torneo_empates($conn, $torneo, $a, $b) < RH_TORNEO_REVANCHAS) {
+            rh_torneo_generar_duelo($conn, $torneo, $partida);
+            return;
+        }
+        $ganadorUserId = random_int(0, 1) === 0 ? $a : $b;
     }
 
     $stmt = $conn->prepare("UPDATE TorneoPartida SET Estado = 'terminada', GanadorUserId = ? WHERE PartidaId = ?");
@@ -530,6 +552,21 @@ function rh_torneo_al_cerrar_desafio(mysqli $conn, int $desafioId, ?int $ganador
 
     // ¿Terminó? La partida de la ronda más alta ya tiene ganador.
     rh_torneo_cerrar_si_corresponde($conn, $torneoId);
+}
+
+/** Duelos de este torneo entre los dos que terminaron sin ganador. */
+function rh_torneo_empates(mysqli $conn, array $torneo, int $a, int $b): int
+{
+    $stmt = $conn->prepare(
+        "SELECT COUNT(*) FROM JuegoDesafio
+          WHERE JuegoCodigo = ? AND Estado IN ('terminado','expirado') AND GanadorUserId IS NULL AND CreatedAt >= ?
+            AND UserIdRetador = ? AND UserIdRetado = ?"
+    );
+    $stmt->bind_param('ssii', $torneo['JuegoCodigo'], $torneo['IniciadoEn'], $a, $b);
+    $stmt->execute();
+    $n = (int) $stmt->get_result()->fetch_row()[0];
+    $stmt->close();
+    return $n;
 }
 
 function rh_torneo_registrar_liga(mysqli $conn, array $torneo, int $a, int $b, ?int $ganador): void

@@ -121,6 +121,9 @@ if ($desafioId !== null) {
         $stmt->execute();
         $d = $stmt->get_result()->fetch_assoc();
         $stmt->close();
+    } elseif ($cierre['yaEstaba'] ?? false) {
+        $d['Estado'] = 'terminado';
+        $d['GanadorUserId'] = $cierre['ganadorUserId'];
     } else {
         rh_notificar($conn, [$soyRetador ? (int) $d['UserIdRetado'] : (int) $d['UserIdRetador']],
             'juego_desafio', 'Te toca jugar',
@@ -183,6 +186,30 @@ if (($_POST['diario'] ?? '') === '1') {
             'progreso' => $r['progreso'],
         ],
     ]);
+}
+
+// --- Partida suelta ---------------------------------------------------------
+//
+// La corrección revela las respuestas, así que no se puede usar para espiar las
+// de un duelo propio sin jugar ni las del reto de hoy.
+require_once __DIR__ . '/../../funciones/diario.php';
+$stmt = $conn->prepare(
+    "SELECT 1 FROM JuegoDesafio
+      WHERE JuegoCodigo = 'huetrivia' AND Semilla = ? AND Estado IN ('pendiente','aceptado')
+        AND ((UserIdRetador = ? AND PuntosRetador IS NULL) OR (UserIdRetado = ? AND PuntosRetado IS NULL))
+      LIMIT 1"
+);
+$stmt->bind_param('iii', $semilla, $userId, $userId);
+$stmt->execute();
+$esDueloPendiente = (bool) $stmt->get_result()->fetch_row();
+$stmt->close();
+
+$retoHoy = rh_diario_obtener($conn, 'huetrivia');
+$esRetoSinJugar = $retoHoy && (int) $retoHoy['semilla'] === $semilla
+    && rh_diario_mi_resultado($conn, $retoHoy['diarioId'], $userId) === null;
+
+if ($esDueloPendiente || $esRetoSinJugar) {
+    json_error('Esas preguntas son de una partida que todavía no jugaste', 409);
 }
 
 // --- Partida suelta --------------------------------------------------------

@@ -388,7 +388,44 @@ function rh_ajedrez_aplicar(string $tablero, array $movimiento): string
         $alPaso = ['fila' => intdiv($hasta['fila'] + $desde['fila'], 2), 'col' => $desde['col']];
     }
 
-    return rh_ajedrez_con_estado(substr($tablero, 0, 64), $enroque, $alPaso);
+    // Jugadas seguidas sin capturar ni mover un peón (para las tablas).
+    $avanza = $tipo === 'P' || $movimiento['capturaEn'] !== null;
+    $quietas = $avanza ? 0 : min(999, rh_ajedrez_jugadas_quietas($tablero) + 1);
+
+    return rh_ajedrez_con_estado(substr($tablero, 0, 64), $enroque, $alPaso) . sprintf('%03d', $quietas);
+}
+
+/** Va después del al paso. Los duelos anteriores a este contador no lo tienen: arrancan en 0. */
+function rh_ajedrez_jugadas_quietas(string $tablero): int
+{
+    return (int) substr($tablero, 70, 3);
+}
+
+/**
+ * Tablas por regla: 50 jugadas de cada uno sin capturas ni peones, o ninguno
+ * tiene piezas para dar mate. Sin esto, rey contra rey no terminaba nunca.
+ */
+function rh_ajedrez_tablas_por_regla(string $tablero): bool
+{
+    if (rh_ajedrez_jugadas_quietas($tablero) >= 100) {
+        return true;
+    }
+
+    $caballos = 0;
+    $coloresAlfil = [];
+    for ($i = 0; $i < 64; $i++) {
+        $tipo = strtoupper($tablero[$i]);
+        if ($tipo === 'P' || $tipo === 'R' || $tipo === 'Q') {
+            return false;
+        }
+        if ($tipo === 'N') {
+            $caballos++;
+        } elseif ($tipo === 'B') {
+            $coloresAlfil[(intdiv($i, 8) + $i % 8) % 2] = true;
+        }
+    }
+    // Un solo caballo, o sólo alfiles que caminan por el mismo color.
+    return $coloresAlfil === [] ? $caballos <= 1 : ($caballos === 0 && count($coloresAlfil) === 1);
 }
 
 /** Movimientos legales de $lado: pseudo-legales que NO dejan al propio rey en jaque. */
@@ -404,11 +441,11 @@ function rh_ajedrez_movimientos_legales(string $tablero, int $lado): array
     return $legales;
 }
 
-/** Sin movimientos + jaque = mate; sin movimientos + sin jaque = ahogado (tablas). */
+/** Sin movimientos + jaque = mate; sin movimientos + sin jaque = ahogado (tablas). También hay tablas por regla. */
 function rh_ajedrez_termino(string $tablero, int $lado): array
 {
     if (!empty(rh_ajedrez_movimientos_legales($tablero, $lado))) {
-        return ['terminado' => false, 'jaqueMate' => false];
+        return ['terminado' => rh_ajedrez_tablas_por_regla($tablero), 'jaqueMate' => false];
     }
     return ['terminado' => true, 'jaqueMate' => rh_ajedrez_rey_en_jaque($tablero, $lado)];
 }

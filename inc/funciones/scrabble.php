@@ -22,15 +22,11 @@
  * letra que representa queda fija en `tablero` (con `comodin: true`, valor 0
  * para siempre, incluso releído después).
  *
- * **IA, alcance documentado (mismo criterio que `rh_rummy_ia_encontrar_melds`
- * — greedy, acotada, no óptima, a propósito):** sólo arma su palabra
- * arrancando exactamente en la casilla ancla y extendiéndose hacia
- * adelante/abajo sobre casillas vacías — nunca "engancha" una palabra nueva
- * atravesando letras ya puestas en el medio. Sigue formando cruces reales
- * con lo que ya hay en el tablero (eso lo valida y puntúa
- * `rh_scrabble_validar_y_aplicar_jugada`, igual que a un humano), sólo no
- * busca esa clase más compleja de jugada. Tope de candidatas y de tiempo
- * real acotan la búsqueda para no colgar el request.
+ * **IA:** busca en el diccionario palabras que se armen con su atril y que
+ * atraviesen o extiendan un tramo ya puesto; los cruces los valida y puntúa
+ * `rh_scrabble_validar_y_aplicar_jugada`, igual que a un humano. No considera
+ * jugadas que unan dos tramos o que vayan pegadas en paralelo. Elige entre
+ * sus mejores opciones, no siempre la mejor.
  */
 
 require_once __DIR__ . '/salas.php';
@@ -578,86 +574,91 @@ function rh_scrabble_puntajes_finales(array $estado): array
 // IA: acotada y greedy — ver el comentario de cabecera del archivo.
 // ------------------------------------------------------------------
 
-const RH_SCRABBLE_IA_TOPE_CANDIDATAS = 300;
-const RH_SCRABBLE_IA_TOPE_SEGUNDOS = 3.0;
+const RH_SCRABBLE_IA_TOPE_COLOCACIONES = 400;
+const RH_SCRABBLE_IA_ENTRE_LAS_MEJORES = 4;
+/** Con el diccionario entero bajaría las 7 casi siempre y no se le podría ganar. */
+const RH_SCRABBLE_IA_FICHAS_POR_TURNO = 4;
+/** Letras que la IA se plantea para un comodín: con las 27 la búsqueda se dispara. */
+const RH_SCRABBLE_IA_LETRAS_COMODIN = ['A', 'E', 'O', 'S', 'N', 'R', 'I', 'L'];
 
-/** Casillas vacías pegadas a alguna ya ocupada — de ahí puede arrancar una palabra nueva. */
-function rh_scrabble_anclas(array $tablero): array
+/**
+ * Tramos de letras ya puestas, en las dos direcciones, con el lugar libre que
+ * tienen antes y después sin llegar a tocar otra ficha de la misma línea.
+ *
+ * @return list<array{texto: string, horizontal: bool, fila: int, col: int, antes: int, despues: int}>
+ */
+function rh_scrabble_ia_tramos(array $tablero): array
 {
-    $anclas = [];
-    for ($f = 0; $f < RH_SCRABBLE_FILAS; $f++) {
-        for ($c = 0; $c < RH_SCRABBLE_COLS; $c++) {
-            if ($tablero[$f][$c] !== null) {
-                continue;
-            }
-            foreach ([[-1, 0], [1, 0], [0, -1], [0, 1]] as [$df, $dc]) {
-                $vf = $f + $df;
-                $vc = $c + $dc;
-                if (rh_scrabble_en_rango($vf, $vc) && $tablero[$vf][$vc] !== null) {
-                    $anclas[] = ['fila' => $f, 'col' => $c];
-                    break;
+    $n = RH_SCRABBLE_FILAS;
+    $tramos = [];
+    foreach ([true, false] as $horizontal) {
+        for ($linea = 0; $linea < $n; $linea++) {
+            $celda = fn (int $k) => $k < 0 || $k >= $n
+                ? null
+                : ($horizontal ? $tablero[$linea][$k] : $tablero[$k][$linea]);
+            for ($k = 0; $k < $n; $k++) {
+                if ($celda($k) === null) {
+                    continue;
                 }
+                $inicio = $k;
+                $texto = '';
+                while ($k < $n && $celda($k) !== null) {
+                    $texto .= $celda($k)['letra'];
+                    $k++;
+                }
+                // Una casilla libre de margen: pegarse a otro tramo lo uniría.
+                $antes = 0;
+                while ($inicio - $antes - 1 >= 0 && $celda($inicio - $antes - 1) === null && $celda($inicio - $antes - 2) === null) {
+                    $antes++;
+                }
+                $despues = 0;
+                while ($k + $despues < $n && $celda($k + $despues) === null && $celda($k + $despues + 1) === null) {
+                    $despues++;
+                }
+                $tramos[] = [
+                    'texto' => $texto,
+                    'horizontal' => $horizontal,
+                    'fila' => $horizontal ? $linea : $inicio,
+                    'col' => $horizontal ? $inicio : $linea,
+                    'antes' => $antes,
+                    'despues' => $despues,
+                ];
             }
         }
     }
-    return $anclas;
+    return $tramos;
 }
 
 /**
- * Genera permutaciones de subconjuntos del atril (largo 2..N), llamando a
- * `$onCandidata` con cada una — corta sola si `$presupuesto` (por
- * referencia) llega a 0. Cada elemento de una permutación es `{letra,
- * esComodin}` (un comodín puede representar cualquier letra A-ZÑ, así que
- * se prueba como cada letra posible, no como un símbolo aparte).
+ * Reparte las letras que faltan entre las fichas del atril y los comodines.
+ *
+ * @param list<string> $letras
+ * @return list<bool>|null para cada letra, si sale de un comodín; null si no alcanza.
  */
-function rh_scrabble_ia_generar_permutaciones(array $atril, int $largoMax, int &$presupuesto, callable $onCandidata): void
+function rh_scrabble_ia_alcanza(array $letras, array $cuentaAtril): ?array
 {
-    // Alfabeto real (con Ñ) para desdoblar comodines.
-    $alfabeto = array_keys(RH_SCRABBLE_FICHAS);
-
-    $indices = array_keys($atril);
-    $largoMax = min($largoMax, count($indices));
-
-    $permutar = function (array $disponibles, array $actual) use (&$permutar, &$presupuesto, $onCandidata, $atril, $alfabeto, $largoMax) {
-        if ($presupuesto <= 0) {
-            return;
+    $usaComodin = [];
+    foreach ($letras as $l) {
+        if (($cuentaAtril[$l] ?? 0) > 0) {
+            $cuentaAtril[$l]--;
+            $usaComodin[] = false;
+        } elseif (($cuentaAtril['*'] ?? 0) > 0) {
+            $cuentaAtril['*']--;
+            $usaComodin[] = true;
+        } else {
+            return null;
         }
-        if (count($actual) >= 2) {
-            $presupuesto--;
-            $onCandidata($actual);
-            if ($presupuesto <= 0) {
-                return;
-            }
-        }
-        if (count($actual) >= $largoMax) {
-            return;
-        }
-        foreach ($disponibles as $k => $i) {
-            $restantes = $disponibles;
-            unset($restantes[$k]);
-            $letraAtril = $atril[$i];
-            if ($letraAtril === '*') {
-                // Comodín: probar unas pocas letras frecuentes alcanza para
-                // que la IA encuentre algo razonable sin explotar el árbol
-                // de búsqueda con las ~27 posibilidades por cada comodín.
-                foreach (['A', 'E', 'O', 'S', 'N', 'R'] as $letraProbada) {
-                    if ($presupuesto <= 0) {
-                        return;
-                    }
-                    $permutar($restantes, [...$actual, ['letra' => $letraProbada, 'esComodin' => true]]);
-                }
-            } else {
-                $permutar($restantes, [...$actual, ['letra' => $letraAtril, 'esComodin' => false]]);
-            }
-        }
-    };
-
-    $permutar($indices, []);
+    }
+    return $usaComodin;
 }
 
 /**
- * Busca la mejor jugada dentro del presupuesto de candidatas/tiempo. `null`
- * si no encontró ninguna válida.
+ * Busca jugadas de verdad en el diccionario: palabras que se arman con el
+ * atril y que atraviesan o extienden UN tramo ya puesto (o, en la primera
+ * jugada, que pasan por el centro). `null` si no hay ninguna.
+ *
+ * No juega siempre la mejor: elige entre las primeras, para que se le pueda
+ * ganar.
  *
  * @return array{fichasColocadas: array, puntos: int, palabras: array}|null
  */
@@ -667,71 +668,138 @@ function rh_scrabble_ia_elegir_jugada(mysqli $conn, array $estado, int $posicion
     if (!$atril) {
         return null;
     }
+    $cuenta = array_count_values($atril);
+    $letras = array_values(array_filter(array_keys($cuenta), fn ($l) => $l !== '*'));
+    if (isset($cuenta['*'])) {
+        $letras = array_values(array_unique([...$letras, ...RH_SCRABBLE_IA_LETRAS_COMODIN]));
+    }
+    // Sólo letras propias del juego: van directo a una expresión regular.
+    $clase = '[' . implode('', array_intersect($letras, array_keys(RH_SCRABBLE_FICHAS))) . ']';
+    $tope = min(count($atril), RH_SCRABBLE_IA_FICHAS_POR_TURNO);
 
-    $inicio = microtime(true);
-    $presupuesto = RH_SCRABBLE_IA_TOPE_CANDIDATAS;
-    $mejor = null;
-    $mejorPuntos = -1;
+    if ($estado['primeraJugada']) {
+        $tramos = [];
+        $regex = '^' . $clase . '{2,' . $tope . '}$';
+        $largoMax = $tope;
+    } else {
+        $tramos = rh_scrabble_ia_tramos($estado['tablero']);
+        $textos = array_values(array_unique(array_column($tramos, 'texto')));
+        $regex = '^' . $clase . '{0,' . $tope . '}(' . implode('|', $textos) . ')' . $clase . '{0,' . $tope . '}$';
+        $largoMax = min(RH_SCRABBLE_COLS, $tope + max(array_map('mb_strlen', $textos)));
+    }
 
-    $anclas = $estado['primeraJugada']
-        ? [['fila' => RH_SCRABBLE_CENTRO, 'col' => RH_SCRABBLE_CENTRO]]
-        : rh_scrabble_anclas($estado['tablero']);
+    $stmt = $conn->prepare(
+        'SELECT Palabra FROM ScrabbleDiccionario WHERE CHAR_LENGTH(Palabra) BETWEEN 2 AND ? AND Palabra REGEXP ?'
+    );
+    $stmt->bind_param('is', $largoMax, $regex);
+    $stmt->execute();
+    $palabras = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'Palabra');
+    $stmt->close();
 
-    foreach ($anclas as $ancla) {
-        if ($presupuesto <= 0 || (microtime(true) - $inicio) > RH_SCRABBLE_IA_TOPE_SEGUNDOS) {
-            break;
+    // --- Colocaciones posibles, con un puntaje aproximado para ordenarlas.
+    $colocaciones = [];
+    $agregar = function (array $w, int $desde, int $fijas, bool $horizontal, int $fila, int $col) use (&$colocaciones, $cuenta) {
+        // $w: letras; las que van de $desde a $desde+$fijas-1 ya están en el tablero.
+        $nuevas = [];
+        foreach ($w as $k => $l) {
+            if ($k < $desde || $k >= $desde + $fijas) {
+                $nuevas[$k] = $l;
+            }
         }
-        foreach ([true, false] as $horizontal) {
-            if ($presupuesto <= 0 || (microtime(true) - $inicio) > RH_SCRABBLE_IA_TOPE_SEGUNDOS) {
-                break;
-            }
+        if (!$nuevas || count($nuevas) > RH_SCRABBLE_IA_FICHAS_POR_TURNO) {
+            return;
+        }
+        $comodines = rh_scrabble_ia_alcanza(array_values($nuevas), $cuenta);
+        if ($comodines === null) {
+            return;
+        }
+        $fichas = [];
+        $aprox = 0;
+        $n = 0;
+        foreach ($nuevas as $k => $l) {
+            $f = $fila + ($horizontal ? 0 : $k);
+            $c = $col + ($horizontal ? $k : 0);
+            $esComodin = $comodines[$n++];
+            $fichas[] = ['fila' => $f, 'col' => $c, 'letra' => $l, 'esComodin' => $esComodin];
+            $premio = RH_SCRABBLE_LAYOUT_FILAS[$f][$c];
+            $aprox += ($esComodin ? 0 : rh_scrabble_valor_letra($l)) + (['DL' => 1, 'TL' => 2, 'DP' => 6, 'TP' => 12][$premio] ?? 0);
+        }
+        $colocaciones[] = ['aprox' => $aprox + count($fichas), 'fichas' => $fichas];
+    };
 
-            // Cuánto lugar hay para extender hacia adelante/abajo desde el
-            // ancla, sin pisar una celda ya ocupada (limitación documentada:
-            // la IA no "engancha" a través de letras existentes).
-            $maxLargo = 0;
-            $f = $ancla['fila'];
-            $c = $ancla['col'];
-            while (rh_scrabble_en_rango($f, $c) && $estado['tablero'][$f][$c] === null) {
-                $maxLargo++;
-                $f += $horizontal ? 0 : 1;
-                $c += $horizontal ? 1 : 0;
-            }
-            if ($maxLargo < 2) {
-                continue;
-            }
-
-            rh_scrabble_ia_generar_permutaciones(
-                $atril,
-                min($maxLargo, RH_SCRABBLE_FICHAS_POR_JUGADOR),
-                $presupuesto,
-                function (array $candidata) use (
-                    $conn, $estado, $posicion, $ancla, $horizontal, &$mejor, &$mejorPuntos
-                ) {
-                    $fichasColocadas = [];
-                    foreach ($candidata as $k => $letraInfo) {
-                        $fichasColocadas[] = [
-                            'fila' => $ancla['fila'] + ($horizontal ? 0 : $k),
-                            'col' => $ancla['col'] + ($horizontal ? $k : 0),
-                            'letra' => $letraInfo['letra'],
-                            'esComodin' => $letraInfo['esComodin'],
-                        ];
-                    }
-                    $resultado = rh_scrabble_validar_y_aplicar_jugada($conn, $estado, $posicion, $fichasColocadas);
-                    if ($resultado['error'] === null && $resultado['puntos'] > $mejorPuntos) {
-                        $mejorPuntos = $resultado['puntos'];
-                        $mejor = [
-                            'fichasColocadas' => $fichasColocadas,
-                            'puntos' => $resultado['puntos'],
-                            'palabras' => $resultado['palabras'],
-                        ];
-                    }
+    foreach ($palabras as $palabra) {
+        $w = mb_str_split($palabra);
+        $largo = count($w);
+        if (!$tramos) {
+            // Primera jugada: cualquier corrimiento que cubra el centro.
+            $inicio = RH_SCRABBLE_CENTRO - random_int(0, $largo - 1);
+            $agregar($w, 0, 0, true, RH_SCRABBLE_CENTRO, $inicio);
+            continue;
+        }
+        foreach ($tramos as $t) {
+            $lt = mb_strlen($t['texto']);
+            for ($p = 0; $p + $lt <= $largo; $p++) {
+                if ($p > $t['antes'] || $largo - $p - $lt > $t['despues']) {
+                    continue;
                 }
-            );
+                if (implode('', array_slice($w, $p, $lt)) !== $t['texto']) {
+                    continue;
+                }
+                $agregar(
+                    $w, $p, $lt, $t['horizontal'],
+                    $t['fila'] - ($t['horizontal'] ? 0 : $p),
+                    $t['col'] - ($t['horizontal'] ? $p : 0)
+                );
+            }
         }
     }
 
-    return $mejor;
+    usort($colocaciones, fn ($a, $b) => $b['aprox'] <=> $a['aprox']);
+    $colocaciones = array_slice($colocaciones, 0, RH_SCRABBLE_IA_TOPE_COLOCACIONES);
+
+    // --- Cruces: todas las palabras que se formarían, en una sola consulta.
+    $cruces = [];
+    foreach ($colocaciones as $i => $col) {
+        $tablero = $estado['tablero'];
+        foreach ($col['fichas'] as $f) {
+            $tablero[$f['fila']][$f['col']] = ['letra' => $f['letra'], 'valor' => 0, 'comodin' => false];
+        }
+        $colocaciones[$i]['palabras'] = [];
+        foreach ($col['fichas'] as $f) {
+            foreach ([true, false] as $h) {
+                $corrida = rh_scrabble_corrida($tablero, $f['fila'], $f['col'], $h);
+                if ($corrida !== null) {
+                    $texto = implode('', array_map(fn ($x) => $tablero[$x['fila']][$x['col']]['letra'], $corrida['celdas']));
+                    $colocaciones[$i]['palabras'][$texto] = true;
+                    $cruces[$texto] = true;
+                }
+            }
+        }
+    }
+    $validas = $cruces ? rh_scrabble_palabras_validas($conn, array_map('strval', array_keys($cruces))) : [];
+
+    // --- Las primeras que valen, con su puntaje real.
+    $opciones = [];
+    foreach ($colocaciones as $col) {
+        foreach (array_keys($col['palabras']) as $texto) {
+            if (!($validas[$texto] ?? false)) {
+                continue 2;
+            }
+        }
+        $r = rh_scrabble_validar_y_aplicar_jugada($conn, $estado, $posicion, $col['fichas']);
+        if ($r['error'] !== null) {
+            continue;
+        }
+        $opciones[] = ['fichasColocadas' => $col['fichas'], 'puntos' => $r['puntos'], 'palabras' => $r['palabras']];
+        if (count($opciones) >= RH_SCRABBLE_IA_ENTRE_LAS_MEJORES * 2) {
+            break;
+        }
+    }
+    if (!$opciones) {
+        return null;
+    }
+    usort($opciones, fn ($a, $b) => $b['puntos'] <=> $a['puntos']);
+    return $opciones[random_int(0, min(count($opciones), RH_SCRABBLE_IA_ENTRE_LAS_MEJORES) - 1)];
 }
 
 /**

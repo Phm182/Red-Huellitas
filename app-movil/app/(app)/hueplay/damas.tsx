@@ -129,8 +129,11 @@ export default function DamasScreen() {
     if (!desafio || celebradoRef.current) return;
     if (desafio.estado !== 'terminado') return;
     celebradoRef.current = true;
-    const gane = desafio.ganadorUserId !== null && desafio.ganadorUserId !== desafio.otro.userId;
-    if (gane) {
+    if (desafio.ganadorUserId === null) {
+      hapticLeve();
+      return;
+    }
+    if (desafio.ganadorUserId !== desafio.otro.userId) {
       hapticCelebracion();
       setCelebrar(true);
     } else {
@@ -353,7 +356,9 @@ export default function DamasScreen() {
               ? puntosGanados !== null
                 ? t('hueplay.damas.ganasteFinPuntos', { puntos: puntosGanados })
                 : t('hueplay.damas.ganasteFin')
-              : t('hueplay.damas.perdisteFin')
+              : desafio.ganadorUserId === null
+                ? t('hueplay.ajedrez.empateFin')
+                : t('hueplay.damas.perdisteFin')
             : desafio.esMiTurno
               ? hayCapturaObligatoria
                 ? t('hueplay.damas.capturaObligatoria')

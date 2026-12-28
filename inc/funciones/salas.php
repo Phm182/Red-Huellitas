@@ -35,8 +35,29 @@ function rh_sala_codigo_nuevo(mysqli $conn): string
     return $codigo;
 }
 
+/**
+ * Un pedido por vez sobre la misma sala. El tablero se lee, se modifica y se
+ * vuelve a guardar entero: sin esto, un doble toque podía arrancarla dos veces
+ * o pisar una jugada. Se suelta solo al cerrarse la conexión.
+ */
+function rh_sala_bloquear(mysqli $conn, int $salaId): void
+{
+    static $tomadas = [];
+    if (isset($tomadas[$salaId])) {
+        return;
+    }
+    $tomadas[$salaId] = true;
+    $nombre = 'rh_sala_' . $salaId;
+    $stmt = $conn->prepare('SELECT GET_LOCK(?, 8)');
+    $stmt->bind_param('s', $nombre);
+    $stmt->execute();
+    $stmt->get_result();
+    $stmt->close();
+}
+
 function rh_sala_obtener(mysqli $conn, int $salaId): ?array
 {
+    rh_sala_bloquear($conn, $salaId);
     $stmt = $conn->prepare('SELECT * FROM JuegoSala WHERE SalaId = ?');
     $stmt->bind_param('i', $salaId);
     $stmt->execute();
@@ -143,6 +164,10 @@ function rh_sala_unirse_codigo(mysqli $conn, int $userId, string $codigoInvitaci
     }
 
     $salaId = (int) $sala['SalaId'];
+    $sala = rh_sala_obtener($conn, $salaId);
+    if (!$sala || $sala['Estado'] !== 'esperando') {
+        return ['error' => 'Esa sala ya no admite jugadores'];
+    }
 
     $stmt = $conn->prepare('SELECT * FROM JuegoSalaJugador WHERE SalaId = ? AND UserId = ?');
     $stmt->bind_param('ii', $salaId, $userId);
@@ -201,7 +226,7 @@ function rh_sala_responder(mysqli $conn, int $userId, int $salaId, bool $aceptar
 
 /**
  * Deja la sala lista para arrancar: valida que sea el creador, que haya
- * mínimo 2 aceptados, completa con IA si corresponde, y asigna el orden de
+ * mínimo 2 aceptados (o 1 si completa la IA), completa con IA si corresponde, y asigna el orden de
  * turno barajado (Posicion 0..N-1) — no en el orden en que se sumaron, para
  * que invitar no sea ventaja de jugar primero.
  *
@@ -226,7 +251,8 @@ function rh_sala_iniciar_preparar(mysqli $conn, int $salaId, int $userId): array
     }
 
     $jugadores = rh_sala_jugadores($conn, $salaId, ['aceptado']);
-    if (count($jugadores) < 2) {
+    // Con "completar con la IA" se puede arrancar solo: los lugares los llena la app.
+    if (count($jugadores) < ((bool) $sala['CompletarConIA'] ? 1 : 2)) {
         return ['error' => 'Hacen falta al menos 2 jugadores para arrancar'];
     }
 

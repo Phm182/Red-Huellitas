@@ -134,6 +134,7 @@ export default function SalaLobbyScreen() {
 
   const miAsiento = sala.jugadores.find((j) => j.esYo);
   const aceptados = sala.jugadores.filter((j) => j.estado === 'aceptado' || j.estado === 'jugando').length;
+  const faltanJugadores = aceptados < (sala.completarConIA ? 1 : 2);
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[styles.contenido, centeredContent]}>
@@ -212,18 +213,18 @@ export default function SalaLobbyScreen() {
         </View>
       ) : sala.soyCreador ? (
         <Pressable
-          disabled={accionando || aceptados < 2}
+          disabled={accionando || faltanJugadores}
           onPress={iniciar}
           style={[
             styles.botonIniciar,
-            { backgroundColor: colors.primary, opacity: accionando || aceptados < 2 ? 0.5 : 1 },
+            { backgroundColor: colors.primary, opacity: accionando || faltanJugadores ? 0.5 : 1 },
           ]}
         >
           {accionando ? (
             <ActivityIndicator size="small" color={colors.primaryText} />
           ) : (
             <Text style={{ color: colors.primaryText, fontFamily: fonts.bodySemi, fontSize: 15 }}>
-              {aceptados < 2 ? t('hueplay.sala.faltanJugadores') : t('hueplay.sala.iniciarPartida')}
+              {faltanJugadores ? t('hueplay.sala.faltanJugadores') : t('hueplay.sala.iniciarPartida')}
             </Text>
           )}
         </Pressable>
