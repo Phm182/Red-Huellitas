@@ -90,8 +90,8 @@ const RH_JUEGOS = [
     // que un techo generoso no bloquea a nadie: sólo hace falta que ningún
     // valor real de una sesión lo alcance. `minSegundos` en cambio sí
     // importa: bloquea un envío con 0 duración de un cliente corrupto.
-    'huetetris' => ['modo' => 'puntaje', 'maxPuntos' => 999999, 'minSegundos' => 15],
-    'huecolumns' => ['modo' => 'puntaje', 'maxPuntos' => 999999, 'minSegundos' => 15],
+    'huetetris' => ['modo' => 'puntaje', 'maxPuntos' => 999999, 'minSegundos' => 15, 'maxPorSegundo' => 1000],
+    'huecolumns' => ['modo' => 'puntaje', 'maxPuntos' => 999999, 'minSegundos' => 15, 'maxPorSegundo' => 1000],
     // HueGotchi no se juega por partidas: suma de a poco con cada acción de
     // cuidado. No se puede retar, y el puntaje lo pone el servidor.
     'huegotchi' => ['modo' => 'cuidado', 'maxPuntos' => 100, 'minSegundos' => 0],
@@ -417,10 +417,20 @@ function rh_juego_puntaje_valido(string $codigo, int $puntos, ?int $duracion): ?
     if (!$def) {
         return null;
     }
+    // Los juegos por turnos y de sala no tienen puntaje suelto (no definen
+    // maxPuntos/minSegundos): no se puede "guardar una partida" de ajedrez.
+    if (!isset($def['maxPuntos'], $def['minSegundos'])) {
+        return null;
+    }
     if ($puntos < 0) {
         return null;
     }
     if ($duracion !== null && $duracion < $def['minSegundos']) {
+        return null;
+    }
+    // Los juegos sin fin no tienen un techo razonable: ahí se mira el ritmo. Muy
+    // por encima de lo que se puede jugar, corta los puntajes inventados.
+    if (isset($def['maxPorSegundo']) && $puntos > (int) $duracion * $def['maxPorSegundo']) {
         return null;
     }
     return min($puntos, $def['maxPuntos']);

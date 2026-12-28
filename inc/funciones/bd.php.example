@@ -4,20 +4,27 @@
     $password = '';
     $dbname = 'huellitas';
     $port = '3306';
-    
-$admin_setup_key = 'CAMBIAR_ESTA_CLAVE';
+
+// Que un error de conexión se maneje abajo y no como excepción con el detalle.
+mysqli_report(MYSQLI_REPORT_OFF);
 
 // Crear conexión
-$conn = new mysqli($host, $user, $password, $dbname, (int) $port);
+$conn = @new mysqli($host, $user, $password, $dbname, (int) $port);
 
 // Verificar conexión
 if ($conn->connect_error) {
-    die("Error de conexión: " . $conn->connect_error);
+    // El detalle va al log, nunca a la respuesta: incluye usuario y host.
+    error_log("Error de conexión a la base: " . $conn->connect_error);
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    exit('{"success":false,"message":"El servicio no está disponible en este momento","data":null}');
 }
 
 if (!$conn->set_charset('utf8mb4')) {
     error_log("Error seteando charset utf8mb4: " . $conn->error);
 }
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $conn->query("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
 $conn->query("SET collation_connection = 'utf8mb4_unicode_ci'");

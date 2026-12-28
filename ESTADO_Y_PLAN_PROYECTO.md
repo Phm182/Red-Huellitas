@@ -15,6 +15,10 @@ Además, cuando tengas casilla propia de email, cambiar el remitente en `inc/con
 >
 > ⚠️ **`inc/funciones/bd.php` está gitignoreado** (tiene las credenciales de la DB), así que en una máquina nueva hay que crearlo a mano. Importante: además de la conexión, ese archivo fija **la zona horaria de MySQL y de PHP** (`-03:00` / `America/Argentina/Buenos_Aires`) — si falta la línea de PHP, vuelve el bug de desfasaje descrito en Fase 7a.
 
+> **27/12/2026 — preparación para producción.** Se sumaron: bloquear usuarios, eliminar la cuenta, vínculo familiar con revisión de un admin, política de privacidad pública, pagos de pedidos completos (link recuperable, verificación, cancelación, vencimiento), cancelar la renovación de la suscripción y confirmar pagos por transferencia desde el panel. Los tokens de sesión se guardan con hash. Migraciones nuevas: `076` y `077`. Cómo desplegar: `DEPLOY_PRODUCCION.md`. Cómo probar Mercado Pago: `GUIA_MERCADO_PAGO.md`.
+>
+> Reglas nuevas para el código: todo lo que muestre contenido de otra persona tiene que respetar el bloqueo (`rh_puede_ver_perfil()` o `rh_sql_sin_bloqueados()`), y los pedidos sólo pasan a "pagado" por `rh_pedido_aplicar_pago()`.
+
 ---
 
 ## 1. Qué es esto

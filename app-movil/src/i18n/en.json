@@ -1,4 +1,79 @@
 {
+  "a11y": {
+    "quitar": "Remove",
+    "compartir": "Send to someone",
+    "eliminar": "Delete",
+    "anterior": "Previous",
+    "siguiente": "Next",
+    "zumbido": "Send a buzz",
+    "opciones": "Options",
+    "deshacer": "Undo",
+    "texto": "Add text",
+    "dibujar": "Draw",
+    "stickers": "Stickers",
+    "recortar": "Trim",
+    "restablecer": "Reset",
+    "mas": "Increase",
+    "menos": "Decrease",
+    "girarCamara": "Flip camera",
+    "borrar": "Clear",
+    "encuadre": "Change framing",
+    "sonido": "Turn sound on or off",
+    "favorito": "Favorite"
+  },
+  "legal": {
+    "privacidad": "Privacy policy"
+  },
+  "bloqueo": {
+    "titulo": "Blocked accounts",
+    "bloquear": "Block",
+    "desbloquear": "Unblock",
+    "confirmarTitulo": "Block {{nombre}}?",
+    "confirmarTexto": "You won't be able to see, message or follow each other. We won't notify them.",
+    "ayuda": "People you block can't see your content or message you, and you won't see theirs.",
+    "vacio": "You haven't blocked anyone"
+  },
+  "baja": {
+    "titulo": "Delete my account",
+    "intro": "Deleting your account is permanent. It can't be undone.",
+    "punto1": "Your personal data, photos and identity documents are deleted.",
+    "punto2": "Your posts, pets, stories and messages are no longer visible.",
+    "punto3": "Your subscription is cancelled and your Mercado Pago account is disconnected.",
+    "punto4": "Past purchases and sales are kept on record without your name.",
+    "pedidosAbiertos": "You have open orders ({{cantidad}}). Complete or cancel them to delete your account.",
+    "pideClave": "Enter your password to confirm:",
+    "pidePalabra": "Type ELIMINAR to confirm:",
+    "boton": "Delete my account",
+    "confirmarTitulo": "Delete your account?",
+    "confirmarTexto": "You will lose all your content. There is no way back.",
+    "comoWeb": "Log in and go to Settings → Delete my account. It is deleted right away, with no approval needed.",
+    "continuar": "Continue"
+  },
+  "familia": {
+    "titulo": "Family link",
+    "ayudaMenor": "To chat you need a responsible adult. Ask them to verify their identity in the app and link them here. Our team reviews every link.",
+    "ayudaAdulto": "If a child under 13 uses Red Huellitas, link as their responsible adult to decide who they chat with. Your identity must be verified.",
+    "adulto": "Responsible adult",
+    "menor": "Child",
+    "vincularAdulto": "Link my responsible adult",
+    "vincularMenor": "Link a child in my care",
+    "placeholder": "Username or email",
+    "enviar": "Send request",
+    "aceptar": "Accept",
+    "rechazar": "Reject",
+    "baja": "Remove link",
+    "bajaTitulo": "Remove the link?",
+    "bajaTexto": "The child won't be able to chat until they have another responsible adult.",
+    "estado_pendiente": "Waiting for a reply",
+    "estado_en_revision": "Under review by our team",
+    "estado_aceptada": "Active",
+    "chats": "Chats you supervise",
+    "chatEntre": "{{menor}} with {{otro}}",
+    "chat_pendiente": "Waiting for your approval",
+    "chat_autorizada": "Allowed",
+    "chat_bloqueada": "Blocked",
+    "autorizar": "Allow"
+  },
   "ubicacionExacta": {
     "titulo": "Show the exact location on the map",
     "ayudaExacta": "The pin shows at the exact spot you marked.",
@@ -99,6 +174,7 @@
     "conLogo": "With logo"
   },
   "common": {
+    "ok": "Done",
     "crear": "Create",
     "atajos": {"publicaciones": "Listings", "postulaciones": "Applications", "favoritos": "Favorites", "inscripciones": "Sign-ups", "matches": "Matches"},
     "publicadoPor": "Posted by @{{usuario}}",
@@ -152,7 +228,7 @@
     "logoutConfirmTitle": "Log out",
     "logoutConfirmMessage": "Are you sure you want to sign out?",
     "googleMissingClientId": "Google is not configured (missing client_id).",
-    "googleMissingClientIdHint": "Ask the admin to set EXPO_PUBLIC_GOOGLE_CLIENT_ID_* and google.local.php.",
+    "googleMissingClientIdHint": "Google sign-in is not available right now. Use your email.",
     "googleError": "Could not sign in with Google",
     "googleFinishing": "Finishing Google sign-in…",
     "googleFinishError": "Could not complete Google sign-in"
@@ -172,6 +248,13 @@
     "continue": "Continue to login"
   },
   "onboarding": {
+    "locationFailed": "We couldn't get your location.",
+    "elegirProvincia": "You can also choose your province:",
+    "zonaFaltaNombre": "To continue, type the name of your neighborhood or city.",
+    "zonaFalta": "To continue, tap the location button. We use it to show you what is happening nearby.",
+    "verificationProgressUpload": "Uploading your documents…",
+    "verificationProgressAnalyze": "Verifying your identity with AI…",
+    "verificationProgressDone": "Done",
     "usernameZoneTitle": "Choose your username and zone",
     "username": "Username",
     "usernameAvailable": "Available",
@@ -226,6 +309,11 @@
     "verJugadaRivalEnVivoLabel": "In HuePool/HueSoccer, show the opponent's real shot when they play (off = you only see how the board ended up)"
   },
   "mascotas": {
+    "bannerTitulo": "List banner",
+    "bannerPortada": "Use cover photo",
+    "bannerPropio": "Upload landscape banner",
+    "bannerFocusAyuda": "Drag vertically to frame how it looks cropped in the list.",
+    "bannerSubir": "Choose banner image",
     "title": "My Pets",
     "addPet": "Add pet",
     "emptyState": "You haven't added any pets yet",
@@ -281,6 +369,7 @@
     "editButton": "Edit"
   },
   "busqueda": {
+    "sectionFeatures": "Features",
     "navLabel": "Search",
     "placeholder": "Search users, pets or breeds...",
     "emptyResults": "No results",
@@ -466,6 +555,11 @@
     }
   },
   "adopcion": {
+    "editar": "Edit post",
+    "fotos": "Photos",
+    "noEditableTitulo": "Can't be edited",
+    "noEditable": "This post is linked to another user.",
+    "chatearPostulante": "Chat",
     "tituloLista": "Adoption",
     "tituloNueva": "New adoption listing",
     "tituloPostular": "Apply",
@@ -741,17 +835,24 @@
     "deshacerConfirmBody": "This closes the conversation for both of you. This can't be undone from the app."
   },
   "suscripcion": {
+    "esperandoCobro": "You authorized the charge. Mercado Pago can take up to an hour to collect the first payment; your plan starts once it clears.",
+    "debitoActivo": "Renews every month with Mercado Pago.",
+    "cancelarDebito": "Cancel renewal",
+    "cancelarTitulo": "Cancel renewal?",
+    "cancelarTexto": "You won't be charged again. Your plan stays active until {{fecha}}.",
+    "emailMpPlaceholder": "Your Mercado Pago account email",
+    "emailMpAyuda": "Only fill this in if you use an email other than {{email}} on Mercado Pago.",
     "tituloLista": "Subscriptions",
     "activaHasta": "Active until {{fecha}}",
     "sinSuscripcion": "You don't have an active subscription yet.",
-    "sinPlanes": "No plans available. If you're an admin, check the plan catalog.",
+    "sinPlanes": "No plans available right now.",
     "verificacionParaPagar": "You can browse plans, but paying or connecting Mercado Pago requires a verified account.",
     "pagarCon": "Pay with",
     "pagarMercadoPago": "Pay with Mercado Pago",
     "yaPagueActualizar": "I already paid, refresh status",
     "pagarTransferencia": "Pay by bank transfer",
     "solicitudEnviada": "Your request was sent. We'll confirm by WhatsApp once the payment is received.",
-    "sinWhatsappSoporte": "No support WhatsApp number is configured yet."
+    "sinWhatsappSoporte": "Our team will contact you to arrange the payment."
   },
   "productos": {
     "tituloLista": "Products and Services",
@@ -806,6 +907,13 @@
     "errorStock": "Not enough stock available for that quantity"
   },
   "pedidos": {
+    "pagoPendienteAyuda": "Stock is reserved for 24 hours. If it isn't paid by then, the order is cancelled automatically.",
+    "yaPague": "I've paid, refresh",
+    "verificarPago": "Check payment",
+    "cancelar": "Cancel order",
+    "cancelarTitulo": "Cancel this order?",
+    "cancelarTexto": "The products become available again and we notify the other person.",
+    "cancelarNo": "Go back",
     "misCompras": "My Purchases",
     "misVentas": "My Sales",
     "empty": "No orders yet",
@@ -843,7 +951,7 @@
     "desconectarButton": "Disconnect",
     "desconectarConfirmTitle": "Disconnect Mercado Pago?",
     "desconectarConfirmBody": "You will stop receiving catalog payments with that account until you connect it again.",
-    "noConfigurado": "Mercado Pago linking isn't set up yet",
+    "noConfigurado": "Connecting Mercado Pago is not available yet.",
     "noSePudoAbrir": "Could not open Mercado Pago. Check that the browser is not blocking pop-ups.",
     "noSePudoDesconectar": "Could not disconnect the Mercado Pago account."
   },
@@ -974,6 +1082,20 @@
     }
   },
   "admin": {
+    "tutelasTitulo": "Family links",
+    "tutelasDescripcion": "Adults responsible for children under 13",
+    "tutelasConfirmar": "The adult will decide who the child chats with. Check that the details make sense before approving.",
+    "tutelasAprobar": "Approve link",
+    "tutelasEdad": "{{edad}} years old",
+    "tutelasAlta": "Joined on {{fecha}}",
+    "tutelasVerificado": "Identity verified",
+    "tutelasSinVerificar": "Identity not verified",
+    "pagosTitulo": "Bank transfer payments",
+    "pagosDescripcion": "Subscriptions waiting for confirmation",
+    "pagosConfirmar": "Approve only if the transfer has arrived: it activates one month of the plan.",
+    "pagosAprobar": "Confirm payment",
+    "planesTitulo": "HuePlus plans",
+    "planesDescripcion": "Name, price, benefits and new plans",
     "titulo": "Moderation panel",
     "verificacionesTitulo": "Verifications",
     "verificacionesDescripcion": "Identities awaiting review",

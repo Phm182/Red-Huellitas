@@ -189,10 +189,10 @@ export default function EquipoDetalleScreen() {
                     <Text style={[type.caption, { color: colors.textMuted }]}>{m.mensaje}</Text>
                   ) : null}
                 </View>
-                <Pressable onPress={() => resolver(m, 'aceptar')} hitSlop={8}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('familia.aceptar')} onPress={() => resolver(m, 'aceptar')} hitSlop={8}>
                   <Ionicons name="checkmark-circle" size={26} color={colors.success} />
                 </Pressable>
-                <Pressable onPress={() => resolver(m, 'rechazar')} hitSlop={8}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.quitar')} onPress={() => resolver(m, 'rechazar')} hitSlop={8}>
                   <Ionicons name="close-circle" size={26} color={colors.danger} />
                 </Pressable>
               </View>

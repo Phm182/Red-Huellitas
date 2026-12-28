@@ -60,6 +60,14 @@ if ($edadTutor < 18) {
 }
 
 // Un vínculo ya aceptado no se pisa: primero hay que revocarlo.
+// El adulto responsable decide con quién habla el menor: tiene que ser alguien
+// cuya identidad ya comprobamos, no una cuenta creada recién.
+if (!rh_usuario_verificado($conn, $tutorId)) {
+    json_error($rol === 'tutor'
+        ? 'Para ser adulto responsable primero tenés que verificar tu identidad (Configuración → Verificación)'
+        : 'Esa persona todavía no verificó su identidad. Pedile que lo haga desde Configuración y volvé a intentar', 403);
+}
+
 $stmt = $conn->prepare('SELECT TutelaId, Estado FROM Tutela WHERE UserIdMenor = ? AND UserIdTutor = ?');
 $stmt->bind_param('ii', $menorId, $tutorId);
 $stmt->execute();
@@ -68,6 +76,9 @@ $stmt->close();
 
 if ($previa && $previa['Estado'] === 'aceptada') {
     json_error('Ese vínculo ya está activo');
+}
+if ($previa && $previa['Estado'] === 'en_revision') {
+    json_error('Ese vínculo está esperando la revisión de nuestro equipo');
 }
 if ($previa && $previa['Estado'] === 'pendiente') {
     json_error('Ya hay una solicitud esperando respuesta');
@@ -112,7 +123,7 @@ rh_notificar(
     $iniciadaPor === 'menor'
         ? "$nombreYo te pide ser su adulto responsable"
         : "$nombreYo quiere ser tu adulto responsable",
-    '/(app)/configuracion',
+    '/(app)/ajustes/familia',
     ['actorUserId' => $userId]
 );
 

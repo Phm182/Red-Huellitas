@@ -260,7 +260,7 @@ if (!$code || !$state) {
     rh_mp_callback_page('Faltan datos de la autorización', false);
 }
 
-$stmt = $conn->prepare('SELECT UserId, Theme FROM UsuarioMpOauthPendiente WHERE State = ?');
+$stmt = $conn->prepare('SELECT UserId, Theme FROM UsuarioMpOauthPendiente WHERE State = ? AND CreatedAt > (NOW() - INTERVAL 1 HOUR)');
 if ($stmt === false) {
     $stmt = $conn->prepare('SELECT UserId FROM UsuarioMpOauthPendiente WHERE State = ?');
     $stmt->bind_param('s', $state);

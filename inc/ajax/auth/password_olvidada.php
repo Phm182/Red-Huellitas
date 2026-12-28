@@ -6,6 +6,7 @@
 require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/validacion.php';
+require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/email.php';
 
 $email = trim($_POST['email'] ?? '');
@@ -15,6 +16,15 @@ if (!rh_validar_email($email)) {
     // Misma respuesta genérica.
     json_success(['emailEnviado' => false], $msgOk);
 }
+
+// Tope: 3 pedidos de código por hora por cuenta. Cada pedido manda un mail y
+// anula el código anterior; sin tope sirve para bombardear una casilla ajena.
+// Se responde igual que siempre para no revelar nada.
+$claveIntentos = rh_intentos_clave_email($email);
+if (rh_intentos_superado($conn, 'reset_pedido', $claveIntentos, 3, 60)) {
+    json_success(['emailEnviado' => false], $msgOk);
+}
+rh_intentos_registrar($conn, 'reset_pedido', $claveIntentos);
 
 $stmt = $conn->prepare(
     "SELECT UserId, Email, NombreCompleto, PasswordHash

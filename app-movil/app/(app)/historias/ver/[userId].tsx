@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as SystemUI from 'expo-system-ui';
@@ -652,7 +653,7 @@ function VisorHistoriasScreen({
 
       <View style={[styles.topActions, { top: insets.top + 16 }]} pointerEvents="box-none">
         {actual.tipoMedia === 'video' || actual.tipoMedia === 'foto' ? (
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.encuadre')}
             style={[styles.iconBtn, contentFit === 'contain' && styles.iconBtnOn]}
             onPress={() => setFitManual(contentFit === 'cover' ? 'contain' : 'cover')}
           >
@@ -661,7 +662,7 @@ function VisorHistoriasScreen({
         ) : null}
         {actual.tipoMedia === 'video' && !actual.sinAudio ? (
           <>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.sonido')}
               style={styles.iconBtn}
               onPress={() => {
                 setSilenciado((v) => {
@@ -673,12 +674,12 @@ function VisorHistoriasScreen({
             >
               <Ionicons name={silenciado ? 'volume-mute' : 'volume-high'} size={20} color="#fff" />
             </Pressable>
-            <Pressable style={styles.iconBtn} onPress={() => setMostrarVolumen((v) => !v)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.opciones')} style={styles.iconBtn} onPress={() => setMostrarVolumen((v) => !v)}>
               <Ionicons name="options-outline" size={18} color="#fff" />
             </Pressable>
           </>
         ) : null}
-        <Pressable style={styles.iconBtn} onPress={onCompartirHistoria}>
+        <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.compartir')} style={styles.iconBtn} onPress={onCompartirHistoria}>
           <Ionicons name="paper-plane-outline" size={20} color="#fff" />
         </Pressable>
         {!actual.esAutor ? (
@@ -688,7 +689,7 @@ function VisorHistoriasScreen({
             compacto
           />
         ) : null}
-        <Pressable style={styles.iconBtn} onPress={safeGoBack}>
+        <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('common.close')} style={styles.iconBtn} onPress={safeGoBack}>
           <Ionicons name="close" size={22} color="#fff" />
         </Pressable>
       </View>
@@ -811,7 +812,7 @@ function VisorHistoriasScreen({
               // Al salir del campo o cerrar el teclado, la historia sigue.
               onBlur={() => setEscribiendo(false)}
             />
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('common.send')}
               onPress={onEnviarRespuesta}
               disabled={!respuesta.trim() || enviandoRespuesta}
               style={[styles.enviarBtn, (!respuesta.trim() || enviandoRespuesta) && styles.enviarBtnOff]}

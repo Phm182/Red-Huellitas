@@ -13,13 +13,13 @@ if ($pedidoId <= 0) {
     json_error('Falta pedidoId');
 }
 
-if (!rh_email_configurado()) {
-    json_error('El envío de emails no está configurado todavía', 503);
-}
-
 $pedido = rh_pedido_cargar_con_acceso($conn, $pedidoId, $userId);
 if (!$pedido) {
     json_error('No tenés acceso a este pedido', 403);
+}
+
+if (!rh_email_configurado()) {
+    json_error('El envío de emails no está configurado todavía', 503);
 }
 
 $resultado = rh_comprobante_enviar_email($conn, $pedidoId);

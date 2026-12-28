@@ -18,7 +18,7 @@ $sql =
        JOIN Usuario m ON m.UserId = t.UserIdMenor
        JOIN Usuario u ON u.UserId = t.UserIdTutor
       WHERE t.UserIdMenor = ? OR t.UserIdTutor = ?
-      ORDER BY FIELD(t.Estado, \'pendiente\', \'aceptada\', \'rechazada\', \'revocada\'), t.CreatedAt DESC';
+      ORDER BY FIELD(t.Estado, \'pendiente\', \'en_revision\', \'aceptada\', \'rechazada\', \'revocada\'), t.CreatedAt DESC';
 
 $stmt = $conn->prepare($sql);
 $stmt->bind_param('ii', $userId, $userId);

@@ -61,6 +61,9 @@ $especie = trim($_POST['especie'] ?? '') ?: null;
 $zonaDescripcion = trim($_POST['zonaDescripcion'] ?? '');
 $zonaLat = isset($_POST['zonaLat']) && $_POST['zonaLat'] !== '' ? (float) $_POST['zonaLat'] : null;
 $zonaLng = isset($_POST['zonaLng']) && $_POST['zonaLng'] !== '' ? (float) $_POST['zonaLng'] : null;
+if (!rh_ubicacion_post_valida('zonaLat', 'zonaLng')) {
+    json_error('La ubicación indicada no es válida');
+}
 
 if ($nombre === '' || mb_strlen($nombre) > 150) {
     json_error('El nombre es obligatorio (máx 150 caracteres)');

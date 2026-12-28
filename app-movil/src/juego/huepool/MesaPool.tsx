@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -505,10 +506,10 @@ export function MesaPool({ mesa, bolas, posiciones, bolaEnMano, activo, lado, on
             },
           ]}
         >
-          <Pressable onPress={() => setPropuesta(null)} style={[styles.botonPropuesta, styles.botonCancelar]} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('common.close')} onPress={() => setPropuesta(null)} style={[styles.botonPropuesta, styles.botonCancelar]} hitSlop={8}>
             <Ionicons name="close" size={18} color="#FFFFFF" />
           </Pressable>
-          <Pressable onPress={confirmarPropuesta} style={[styles.botonPropuesta, styles.botonConfirmar]} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('common.ok')} onPress={confirmarPropuesta} style={[styles.botonPropuesta, styles.botonConfirmar]} hitSlop={8}>
             <Ionicons name="checkmark" size={18} color="#FFFFFF" />
           </Pressable>
         </View>

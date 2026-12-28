@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -219,7 +220,7 @@ export function CarruselJuegos({ juegos, favoritos, modosPorJuego, onFavoritoCam
       </View>
 
       {indiceSeguro > 0 ? (
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.anterior')}
           hitSlop={12}
           onPress={() => {
             hapticLeve();
@@ -231,7 +232,7 @@ export function CarruselJuegos({ juegos, favoritos, modosPorJuego, onFavoritoCam
         </Pressable>
       ) : null}
       {indiceSeguro < juegos.length - 1 ? (
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.siguiente')}
           hitSlop={12}
           onPress={() => {
             hapticLeve();

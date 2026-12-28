@@ -55,6 +55,10 @@ if ($conversacionId <= 0) {
         json_error(rh_chat_motivo_texto($permisoNuevo['motivo']), 403);
     }
 
+    if (rh_chat_fue_rechazado($conn, $userId, $otroUserId)) {
+        json_error('Esta persona no aceptó tu solicitud de mensaje', 403);
+    }
+
     $conversacionId = rh_chat_obtener_o_crear($conn, $userId, $otroUserId);
 
     // Igual que abrir.php: si hay un menor con tutor, queda la autorización

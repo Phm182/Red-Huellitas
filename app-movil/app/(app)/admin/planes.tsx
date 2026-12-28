@@ -17,6 +17,7 @@ import { radii } from '../../../src/theme/elevation';
 import { centeredContent } from '../../../src/theme/layout';
 import { type } from '../../../src/theme/typography';
 import { useTheme } from '../../../src/theme/ThemeProvider';
+import { formatoPesos } from '../../../src/utils/precio';
 
 type Modo = { tipo: 'lista' } | { tipo: 'editar'; plan: SuscripcionPlan | null };
 
@@ -173,7 +174,7 @@ export default function AdminPlanesScreen() {
         >
           <Text style={{ color: colors.text, fontWeight: '700' }}>{p.nombre}</Text>
           <Text style={{ color: colors.primary, marginTop: 4 }}>
-            ${p.montoMensual.toLocaleString('es-AR')}/mes
+            {formatoPesos(p.montoMensual)}/mes
             {p.sinComision ? ' · sin comisión' : ''}
           </Text>
           <Text style={{ color: colors.textMuted, marginTop: 4 }}>{p.items.length} beneficios</Text>

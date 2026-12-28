@@ -6,6 +6,7 @@
 require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
+require_once __DIR__ . '/../../funciones/privacidad.php';
 
 $viewerUserId = rh_require_auth($conn);
 
@@ -14,14 +15,15 @@ if ($historiaId <= 0) {
     json_error('Falta historiaId');
 }
 
-$stmt = $conn->prepare("SELECT HistoriaId FROM Historia WHERE HistoriaId = ? AND Estado = 'A' AND ExpiraEn > NOW()");
+$stmt = $conn->prepare("SELECT HistoriaId, UserId FROM Historia WHERE HistoriaId = ? AND Estado = 'A' AND ExpiraEn > NOW()");
 $stmt->bind_param('i', $historiaId);
 $stmt->execute();
-if (!$stmt->get_result()->fetch_assoc()) {
-    $stmt->close();
+$historiaFila = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+// Cuenta privada: quien no puede ver la historia no figura como espectador.
+if (!$historiaFila || !rh_puede_ver_perfil($conn, $viewerUserId, (int) $historiaFila['UserId'])) {
     json_error('Historia no encontrada', 404);
 }
-$stmt->close();
 
 $stmt = $conn->prepare(
     'INSERT INTO HistoriaVista (HistoriaId, UserId) VALUES (?, ?) ON DUPLICATE KEY UPDATE HistoriaId = HistoriaId'

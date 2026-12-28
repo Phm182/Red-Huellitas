@@ -26,7 +26,7 @@ if (!in_array($pedido['Estado'], ['coordinando', 'pagado'], true)) {
     json_error('Este pedido no se puede marcar como entregado en su estado actual');
 }
 
-$stmt = $conn->prepare("UPDATE Pedido SET Estado = 'entregado' WHERE PedidoId = ?");
+$stmt = $conn->prepare("UPDATE Pedido SET Estado = 'entregado' WHERE PedidoId = ? AND Estado IN ('coordinando', 'pagado')");
 $stmt->bind_param('i', $pedidoId);
 $stmt->execute();
 $stmt->close();

@@ -54,6 +54,9 @@ $especie = trim($_POST['especie'] ?? '') ?: null;
 $zonaDescripcion = trim($_POST['zonaDescripcion'] ?? '');
 $zonaLat = isset($_POST['zonaLat']) && $_POST['zonaLat'] !== '' ? (float) $_POST['zonaLat'] : null;
 $zonaLng = isset($_POST['zonaLng']) && $_POST['zonaLng'] !== '' ? (float) $_POST['zonaLng'] : null;
+if (!rh_ubicacion_post_valida('zonaLat', 'zonaLng')) {
+    json_error('La ubicación indicada no es válida');
+}
 
 if (!in_array($categoria, ['alimento', 'insumo', 'ropa'], true)) {
     json_error("categoria debe ser 'alimento', 'insumo' o 'ropa'");

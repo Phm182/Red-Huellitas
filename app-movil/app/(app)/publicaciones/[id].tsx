@@ -189,7 +189,7 @@ export default function PublicacionDetalleScreen() {
               <Text style={{ color: colors.text, fontSize: 14 }}>{item.texto}</Text>
             </View>
             {item.esDueno || post.esDueno ? (
-              <Pressable onPress={() => eliminarComentario(item.comentarioId)} hitSlop={8} style={{ padding: 4 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.eliminar')} onPress={() => eliminarComentario(item.comentarioId)} hitSlop={8} style={{ padding: 4 }}>
                 <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
               </Pressable>
             ) : null}
@@ -207,7 +207,7 @@ export default function PublicacionDetalleScreen() {
           style={[styles.input, { color: colors.text, borderColor: colors.border }]}
           multiline
         />
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.send')}
           onPress={enviarComentario}
           disabled={!texto.trim() || enviando}
           style={[styles.enviar, { backgroundColor: colors.primary }, (!texto.trim() || enviando) && { opacity: 0.4 }]}

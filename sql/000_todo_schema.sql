@@ -1,11 +1,11 @@
 -- =============================================================================
--- Red Huellitas — schema completo (001 … 075)
+-- Red Huellitas — schema completo (001 … 077)
 --
 -- ARCHIVO GENERADO — no editar a mano.
 -- Se regenera con:  php inc/cli/build_schema.php
 -- Si agregás una migración a sql/, volvé a correr eso y commiteá el resultado.
 --
--- Última generación: 2026-09-22  ·  Migraciones incluidas: 75
+-- Última generación: 2026-12-28  ·  Migraciones incluidas: 77
 --
 -- Sirve para crear la base desde cero con la versión final del esquema:
 --   mysql --default-character-set=utf8mb4 -u root < sql/000_todo_schema.sql
@@ -2441,16 +2441,25 @@ INSERT IGNORE INTO RazaCatalogo (Especie, Nombre) VALUES
 -- -----------------------------------------------------------------------------
 
 -- Perfil visible de la cuenta MP del vendedor + tema del callback OAuth.
+-- Idempotente: sólo agrega las columnas que falten.
 -- mysql -u root huellitas < sql/030_mp_vendedor_perfil.sql
 
 SET NAMES utf8mb4;
 
-ALTER TABLE UsuarioMpCuenta
-    ADD COLUMN MpNombre VARCHAR(200) NULL AFTER MpEmail,
-    ADD COLUMN MpTelefono VARCHAR(40) NULL AFTER MpNombre;
+SET @mig := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'UsuarioMpCuenta' AND COLUMN_NAME = 'MpNombre');
+SET @sql := IF(@mig = 0, 'ALTER TABLE UsuarioMpCuenta ADD COLUMN MpNombre VARCHAR(200) NULL AFTER MpEmail', 'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
-ALTER TABLE UsuarioMpOauthPendiente
-    ADD COLUMN Theme VARCHAR(10) NOT NULL DEFAULT 'light' AFTER UserId;
+SET @mig := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'UsuarioMpCuenta' AND COLUMN_NAME = 'MpTelefono');
+SET @sql := IF(@mig = 0, 'ALTER TABLE UsuarioMpCuenta ADD COLUMN MpTelefono VARCHAR(40) NULL AFTER MpNombre', 'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @mig := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'UsuarioMpOauthPendiente' AND COLUMN_NAME = 'Theme');
+SET @sql := IF(@mig = 0, 'ALTER TABLE UsuarioMpOauthPendiente ADD COLUMN Theme VARCHAR(10) NOT NULL DEFAULT ''light'' AFTER UserId', 'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
 
 -- -----------------------------------------------------------------------------
@@ -6252,5 +6261,96 @@ CREATE TABLE IF NOT EXISTS UsuarioJuegoObjetivo (
     PRIMARY KEY (UserId, Codigo, Periodo),
     CONSTRAINT fk_ujo_user FOREIGN KEY (UserId) REFERENCES Usuario(UserId) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- -----------------------------------------------------------------------------
+-- 076_intentos_acceso.sql
+-- -----------------------------------------------------------------------------
+
+-- Límite de intentos para login y recuperación de contraseña.
+-- mysql -u root --default-character-set=utf8mb4 huellitas < sql/076_intentos_acceso.sql
+--
+-- Sin esto no había ningún tope: el código de recuperación tiene 6 dígitos
+-- (1.000.000 de combinaciones) y se podía probar sin límite durante la hora
+-- que dura, lo que alcanza para tomar una cuenta ajena conociendo sólo el
+-- email. Lo mismo para adivinar contraseñas en el login.
+--
+-- Cada fila es un intento FALLIDO (o un pedido de código). Los endpoints
+-- cuentan las filas recientes por (Tipo, Clave) y cortan con 429 al pasar el
+-- tope. Si esta tabla no existe los endpoints siguen funcionando sin límite
+-- (fallan abierto y lo dejan en el log): correr esta migración es lo que
+-- activa la protección.
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS IntentoAcceso (
+    IntentoId   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    Tipo        VARCHAR(30)  NOT NULL,   -- 'login' | 'reset_codigo' | 'reset_pedido'
+    Clave       VARCHAR(190) NOT NULL,   -- email en minúsculas
+    CreatedAt   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY IX_IntentoAcceso_Busqueda (Tipo, Clave, CreatedAt),
+    KEY IX_IntentoAcceso_Limpieza (CreatedAt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- -----------------------------------------------------------------------------
+-- 077_bloqueo_baja_tutela.sql
+-- -----------------------------------------------------------------------------
+
+-- ============================================================
+-- Bloquear usuarios, eliminar la propia cuenta, revisión de tutelas
+-- y pedidos vencidos.
+-- Idempotente: se puede correr más de una vez sin error.
+-- mysql -u root --default-character-set=utf8mb4 huellitas < sql/077_bloqueo_baja_tutela.sql
+--
+-- IMPORTANTE: correr ANTES de desplegar los archivos PHP que la usan.
+-- ============================================================
+
+SET NAMES utf8mb4;
+
+-- Quién bloqueó a quién. El efecto es para los dos lados (ninguno ve ni le
+-- escribe al otro), pero sólo quien bloqueó puede desbloquear.
+CREATE TABLE IF NOT EXISTS UsuarioBloqueo (
+    UserIdBloqueador INT UNSIGNED NOT NULL,
+    UserIdBloqueado  INT UNSIGNED NOT NULL,
+    CreatedAt        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (UserIdBloqueador, UserIdBloqueado),
+    KEY IX_Bloqueo_Bloqueado (UserIdBloqueado),
+    CONSTRAINT FK_Bloqueo_Bloqueador FOREIGN KEY (UserIdBloqueador) REFERENCES Usuario(UserId) ON DELETE CASCADE,
+    CONSTRAINT FK_Bloqueo_Bloqueado FOREIGN KEY (UserIdBloqueado) REFERENCES Usuario(UserId) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Quién rechazó la solicitud de chat de quién. Rechazar borra la conversación,
+-- y sin este registro la otra persona podía volver a escribir enseguida.
+CREATE TABLE IF NOT EXISTS ChatRechazo (
+    UserIdRechaza INT UNSIGNED NOT NULL,
+    UserIdEmisor  INT UNSIGNED NOT NULL,
+    CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (UserIdRechaza, UserIdEmisor),
+    CONSTRAINT FK_ChatRechazo_Rechaza FOREIGN KEY (UserIdRechaza) REFERENCES Usuario(UserId) ON DELETE CASCADE,
+    CONSTRAINT FK_ChatRechazo_Emisor FOREIGN KEY (UserIdEmisor) REFERENCES Usuario(UserId) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Marca de baja voluntaria. Distingue "la borró su dueño" (datos anonimizados,
+-- no se puede reactivar) de "la suspendió un admin" (Estado 'I' a secas).
+SET @mig := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Usuario' AND COLUMN_NAME = 'EliminadoEn');
+SET @sql := IF(@mig = 0,
+    'ALTER TABLE Usuario ADD COLUMN EliminadoEn DATETIME NULL',
+    'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+-- La tutela aceptada por las dos partes ya no queda activa sola: pasa a
+-- 'en_revision' hasta que la moderación la aprueba.
+ALTER TABLE Tutela
+    MODIFY COLUMN Estado ENUM('pendiente','en_revision','aceptada','rechazada','revocada') NOT NULL DEFAULT 'pendiente';
+
+-- Para encontrar rápido los pedidos de Mercado Pago que nadie pagó.
+SET @mig := (SELECT COUNT(*) FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Pedido' AND INDEX_NAME = 'IX_Pedido_EstadoFecha');
+SET @sql := IF(@mig = 0,
+    'ALTER TABLE Pedido ADD INDEX IX_Pedido_EstadoFecha (Estado, MetodoPago, CreatedAt)',
+    'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
 

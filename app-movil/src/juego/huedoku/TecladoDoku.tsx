@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,7 +30,7 @@ export function TecladoDoku({ n, onDigito, onBorrar, deshabilitado }: Props) {
           <Text style={[styles.numero, { color: colors.primary }]}>{d}</Text>
         </Pressable>
       ))}
-      <Pressable
+      <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.borrar')}
         disabled={deshabilitado}
         onPress={onBorrar}
         style={[styles.tecla, { backgroundColor: colors.border, opacity: deshabilitado ? 0.4 : 1 }]}

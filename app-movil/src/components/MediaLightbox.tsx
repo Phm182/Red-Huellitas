@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
@@ -49,7 +50,7 @@ export function MediaLightbox({ visible, uris, initialIndex = 0, onClose }: Prop
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <Pressable style={styles.cerrar} onPress={onClose} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('common.close')} style={styles.cerrar} onPress={onClose} hitSlop={12}>
           <Ionicons name="close" size={28} color="#fff" />
         </Pressable>
 

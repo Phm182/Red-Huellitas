@@ -11,6 +11,8 @@
  * `juegos.php` sepa de Damas o Ajedrez).
  */
 
+require_once __DIR__ . '/bloqueo.php';
+
 require_once __DIR__ . '/juegos.php';
 
 /** Sin 0/O/1/I/L: se lee y se tipea a mano, esos caracteres se confunden. */
@@ -102,7 +104,7 @@ function rh_sala_crear(
         $stmt->execute();
         $existe = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        if (!$existe) {
+        if (!$existe || rh_hay_bloqueo($conn, $userId, $invitadoId)) {
             continue;
         }
         $stmt = $conn->prepare("INSERT INTO JuegoSalaJugador (SalaId, UserId, Estado) VALUES (?, ?, 'invitado')");

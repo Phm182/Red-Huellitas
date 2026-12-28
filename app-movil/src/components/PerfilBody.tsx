@@ -35,8 +35,8 @@ import { useTheme } from '../theme/ThemeProvider';
 import { setAvatarDisplay, useAvatarDisplay, clearAvatarDisplay } from '../utils/avatarDisplayStore';
 import { saveAvatarCache } from '../utils/avatarCache';
 import { comprimirImagen } from '../utils/imagen';
-import { apiBaseUrl } from '../api/client';
 import { makeDurableImageUri, rhAvatarUrl, rhMediaUrl } from '../utils/media';
+import { confirmar } from '../utils/confirmModal';
 import { hapticExito, hapticLeve } from '../utils/haptics';
 import { AppButton } from './AppButton';
 import { AppMessageModal } from './AppMessageModal';
@@ -68,6 +68,8 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
   const [mascotas, setMascotas] = useState<Mascota[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorPerfil, setErrorPerfil] = useState<string | null>(null);
+  const [bloqueando, setBloqueando] = useState(false);
   const [refrescando, setRefrescando] = useState(false);
   const [pestania, setPestania] = useState<Pestania>('publicaciones');
   const pestaniaRef = useRef<Pestania>('publicaciones');
@@ -121,7 +123,12 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
         : await usuariosApi.perfilPorId(userId!);
       if (!activo()) return;
 
-      if (resPerfil.success && resPerfil.data) {
+      if (!resPerfil.success || !resPerfil.data) {
+        setErrorPerfil(resPerfil.message || t('common.error'));
+        return;
+      }
+      setErrorPerfil(null);
+      if (resPerfil.data) {
         setPerfil((prev) => {
           const next = resPerfil.data!;
           const locked = avatarLockPathRef.current;
@@ -145,15 +152,13 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
           mascotasApi.listarUsuario(resPerfil.data.userId),
           publicacionesApi.listarUsuario(resPerfil.data.userId),
         ]);
-        if (activo() && resMascotas.success && resMascotas.data) {
-          setMascotas(resMascotas.data.mascotas);
-        }
-        if (activo() && resPosts.success && resPosts.data) {
-          setPosts(resPosts.data.posts);
-        }
+        if (!activo()) return;
+        // Sin permiso (cuenta privada o bloqueada) quedan vacías.
+        setMascotas(resMascotas.data?.mascotas ?? []);
+        setPosts(resPosts.data?.posts ?? []);
       }
     },
-    [username, userId]
+    [username, userId, t]
   );
 
   useFocusEffect(
@@ -280,10 +285,9 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
           clearAvatarDisplay();
           setAvatarPreviewUri(null);
         }
-        const host = apiBaseUrl().replace(/^https?:\/\//, '').slice(0, 48);
         setMensajeAvatar({
           titulo: t('perfil.myProfile'),
-          cuerpo: `${res.message || t('perfil.photoUpdateError')} (${host})`,
+          cuerpo: res.message || t('perfil.photoUpdateError'),
         });
       }
     } catch (e) {
@@ -379,6 +383,38 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
       setAvatarAbierto(true);
     }
   };
+
+  const onBloquear = async () => {
+    if (!perfil || bloqueando) return;
+    const yaBloqueado = perfil.bloqueado ?? false;
+    if (!yaBloqueado) {
+      const seguro = await confirmar({
+        titulo: t('bloqueo.confirmarTitulo', { nombre: perfil.nombreCompleto }),
+        mensaje: t('bloqueo.confirmarTexto'),
+        textoConfirmar: t('bloqueo.bloquear'),
+        textoCancelar: t('common.cancel'),
+        destructivo: true,
+      });
+      if (!seguro) return;
+    }
+    setBloqueando(true);
+    const res = yaBloqueado
+      ? await usuariosApi.desbloquear(perfil.userId)
+      : await usuariosApi.bloquear(perfil.userId);
+    if (res.success) await cargar(() => true);
+    else setMensajeAvatar({ titulo: t('bloqueo.titulo'), cuerpo: res.message });
+    setBloqueando(false);
+  };
+
+  // Usuario inexistente, dado de baja, o que nos bloqueó: antes quedaba el
+  // esqueleto de carga para siempre.
+  if (!loading && !perfil) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
+        <EmptyState icon="person-outline" titulo={errorPerfil ?? t('common.error')} />
+      </View>
+    );
+  }
 
   if (loading || !perfil) {
     return (
@@ -496,7 +532,7 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
         </Pressable>
       </View>
 
-      {!perfil.esUnoMismo ? (
+      {!perfil.esUnoMismo && !perfil.bloqueado ? (
         <View style={styles.actionsRow}>
           <AppButton
             label={siguiendo ? t('perfil.unfollowButton') : t('perfil.followButton')}
@@ -506,6 +542,8 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
             style={{ flex: 1 }}
           />
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.titulo')}
             onPress={() => {
               hapticLeve();
               // Mismo patrón que usa el tab de Equipos: `abrir.php` busca o
@@ -522,6 +560,8 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
           </Pressable>
           {perfil.whatsappNumero ? (
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="WhatsApp"
               onPress={() =>
                 Linking.openURL(`https://wa.me/${perfil.whatsappNumero!.replace(/\D/g, '')}`)
               }
@@ -536,6 +576,18 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
       {!perfil.esUnoMismo ? (
         <View style={styles.denuncia}>
           <DenunciaButtonStub userId={perfil.userId} />
+          <Pressable
+            onPress={() => void onBloquear()}
+            disabled={bloqueando}
+            hitSlop={8}
+            accessibilityRole="button"
+            style={styles.bloquear}
+          >
+            <Ionicons name="ban-outline" size={15} color={colors.textMuted} />
+            <Text style={[type.label, { color: colors.textMuted }]}>
+              {perfil.bloqueado ? t('bloqueo.desbloquear') : t('bloqueo.bloquear')}
+            </Text>
+          </Pressable>
         </View>
       ) : null}
 
@@ -546,7 +598,7 @@ export function PerfilBody({ username, userId }: PerfilBodyProps) {
         {PESTANIAS.map((p) => {
           const activa = pestania === p;
           return (
-            <Pressable
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: activa }} accessibilityLabel={p === 'huetube' ? 'HueTube' : t(p === 'mascotas' ? 'mascotas.title' : 'perfil.postsPlaceholderTitle')}
               key={p}
               style={[styles.tab, activa ? { borderBottomColor: colors.primary } : null]}
               onPress={() => {
@@ -728,7 +780,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  denuncia: { alignItems: 'center', paddingBottom: 8 },
+  denuncia: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 20, paddingBottom: 8 },
+  bloquear: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
   tabs: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, marginTop: 8 },
   tab: {
     flex: 1,

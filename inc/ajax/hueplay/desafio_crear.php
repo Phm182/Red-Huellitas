@@ -23,6 +23,7 @@ require_once __DIR__ . '/../../funciones/reversi.php';
 require_once __DIR__ . '/../../funciones/tateti.php';
 require_once __DIR__ . '/../../funciones/pool.php';
 require_once __DIR__ . '/../../funciones/desafio_tablero.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $userId = rh_require_auth($conn);
 
@@ -63,6 +64,7 @@ if ($contraIA) {
     if (!$rival) {
         json_error('Ese usuario no existe', 404);
     }
+    rh_require_sin_bloqueo($conn, $userId, $rivalId);
 
     $plazoTurnoSegundos = 604800;
     if ($modo === 'turnos') {

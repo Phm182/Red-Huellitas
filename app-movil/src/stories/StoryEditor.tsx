@@ -744,7 +744,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
       ) : null}
 
       <View style={[styles.topBar, { paddingTop: insets.top + 6 }]} pointerEvents="box-none">
-        <Pressable onPress={onBack} style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.anterior')} onPress={onBack} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={28} color="#fff" />
         </Pressable>
         <View style={styles.topActions}>
@@ -755,7 +755,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
               <Ionicons name="images-outline" size={22} color="#fff" />
             )}
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.encuadre')}
             onPress={() => setContentFit((f) => (f === 'cover' ? 'contain' : 'cover'))}
             style={[styles.iconBtn, contentFit === 'contain' && styles.toolOn]}
           >
@@ -763,7 +763,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
           </Pressable>
           {media.tipo === 'video' ? (
             <>
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.sonido')}
                 onPress={() => {
                   if (sinAudio) return;
                   setMutedPreview((v) => {
@@ -780,7 +780,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
                   color="#fff"
                 />
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.opciones')}
                 onPress={() => setMostrarVolumen((v) => !v)}
                 style={[styles.iconBtn, mostrarVolumen && styles.toolOn]}
               >
@@ -788,22 +788,22 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
               </Pressable>
             </>
           ) : null}
-          <Pressable onPress={undo} style={styles.iconBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.deshacer')} onPress={undo} style={styles.iconBtn}>
             <Ionicons name="arrow-undo" size={22} color="#fff" />
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.texto')}
             onPress={() => setTool((t0) => (t0 === 'text' ? 'none' : 'text'))}
             style={[styles.iconBtn, tool === 'text' && styles.toolOn]}
           >
             <Ionicons name="text" size={22} color="#fff" />
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.dibujar')}
             onPress={() => setTool((t0) => (t0 === 'draw' ? 'none' : 'draw'))}
             style={[styles.iconBtn, tool === 'draw' && styles.toolOn]}
           >
             <Ionicons name="brush" size={22} color="#fff" />
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.stickers')}
             onPress={() => setTool((t0) => (t0 === 'stickers' ? 'none' : 'stickers'))}
             style={[styles.iconBtn, tool === 'stickers' && styles.toolOn]}
           >
@@ -812,7 +812,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
           {/* El recorte sólo tiene sentido en video, y sólo si sabemos cuánto
               dura: sin duración no hay dónde poner las manijas. */}
           {media.tipo === 'video' && duracion > 0 ? (
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.recortar')}
               onPress={() => setMostrarTrim((v) => !v)}
               style={[styles.iconBtn, mostrarTrim && styles.toolOn]}
             >
@@ -951,7 +951,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
             ))}
           </ScrollView>
           <View style={styles.rotateRow}>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.restablecer')}
               onPress={() => {
                 const cur = overlay.texts.find((tx) => tx.id === selectedTextId);
                 if (cur) updateText(selectedTextId, { rotation: (cur.rotation || 0) - 15 });
@@ -960,7 +960,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
             >
               <Ionicons name="reload-outline" size={20} color="#fff" style={{ transform: [{ scaleX: -1 }] }} />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.restablecer')}
               onPress={() => {
                 const cur = overlay.texts.find((tx) => tx.id === selectedTextId);
                 if (cur) updateText(selectedTextId, { rotation: (cur.rotation || 0) + 15 });
@@ -969,7 +969,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
             >
               <Ionicons name="reload-outline" size={20} color="#fff" />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.mas')}
               onPress={() => {
                 const cur = overlay.texts.find((tx) => tx.id === selectedTextId);
                 if (cur) updateText(selectedTextId, { scale: Math.min(3, (cur.scale || 1) + 0.15) });
@@ -978,7 +978,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
             >
               <Ionicons name="add" size={22} color="#fff" />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.menos')}
               onPress={() => {
                 const cur = overlay.texts.find((tx) => tx.id === selectedTextId);
                 if (cur) updateText(selectedTextId, { scale: Math.max(0.5, (cur.scale || 1) - 0.15) });
@@ -994,7 +994,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
       {selectedStickerId && tool === 'none' ? (
         <View style={[styles.textToolbar, { top: insets.top + 56 }]}>
           <View style={styles.rotateRow}>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.restablecer')}
               onPress={() => {
                 const cur = (overlay.stickers ?? []).find((s) => s.id === selectedStickerId);
                 if (cur) updateSticker(selectedStickerId, { rotation: (cur.rotation || 0) - 15 });
@@ -1003,7 +1003,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
             >
               <Ionicons name="reload-outline" size={20} color="#fff" style={{ transform: [{ scaleX: -1 }] }} />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.restablecer')}
               onPress={() => {
                 const cur = (overlay.stickers ?? []).find((s) => s.id === selectedStickerId);
                 if (cur) updateSticker(selectedStickerId, { rotation: (cur.rotation || 0) + 15 });
@@ -1012,7 +1012,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
             >
               <Ionicons name="reload-outline" size={20} color="#fff" />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.mas')}
               onPress={() => {
                 const cur = (overlay.stickers ?? []).find((s) => s.id === selectedStickerId);
                 if (cur) updateSticker(selectedStickerId, { scale: Math.min(3, (cur.scale || 1) + 0.15) });
@@ -1021,7 +1021,7 @@ export function StoryEditor({ media, onBack, onMediaChange, onPublish, publishin
             >
               <Ionicons name="add" size={22} color="#fff" />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.menos')}
               onPress={() => {
                 const cur = (overlay.stickers ?? []).find((s) => s.id === selectedStickerId);
                 if (cur) updateSticker(selectedStickerId, { scale: Math.max(0.5, (cur.scale || 1) - 0.15) });

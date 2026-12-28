@@ -9,6 +9,9 @@ $userId = rh_require_auth($conn);
 $username = strtolower(trim($_POST['username'] ?? ''));
 $zonaLat = $_POST['zonaLat'] ?? null;
 $zonaLng = $_POST['zonaLng'] ?? null;
+if (!rh_ubicacion_post_valida('zonaLat', 'zonaLng')) {
+    json_error('La ubicación indicada no es válida');
+}
 $zonaDescripcion = trim($_POST['zonaDescripcion'] ?? '');
 // Requerido solo si la cuenta todavía no la aceptó (p.ej. cuentas creadas vía Google,
 // que no pasan por el formulario de registro tradicional donde se acepta la cláusula).

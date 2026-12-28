@@ -1,6 +1,8 @@
 import { apiGet, apiPost, apiBaseUrl } from './client';
 import {
   AdminResumen,
+  AdminPagoManual,
+  AdminTutela,
   DenunciaEstado,
   DenunciaPendiente,
   ReportePendiente,
@@ -94,4 +96,15 @@ export const adminApi = {
       { userId, suspender: suspender ? '1' : '0' },
       true
     ),
+
+  tutelasListar: () => apiGet<{ items: AdminTutela[] }>('ajax/admin/tutelas_listar.php', undefined, true),
+
+  tutelaResolver: (tutelaId: number, accion: 'aprobar' | 'rechazar') =>
+    apiPost<{ tutelaId: number }>('ajax/admin/tutela_resolver.php', { tutelaId, accion }, true),
+
+  pagosManualesListar: () =>
+    apiGet<{ items: AdminPagoManual[] }>('ajax/admin/pagos_manuales_listar.php', undefined, true),
+
+  pagoManualResolver: (solicitudId: number, accion: 'aprobar' | 'rechazar') =>
+    apiPost<null>('ajax/suscripcion/manual_confirmar.php', { solicitudId, accion }, true),
 };

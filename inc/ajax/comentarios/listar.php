@@ -3,6 +3,8 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/publicaciones.php';
+require_once __DIR__ . '/../../funciones/privacidad.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $viewerUserId = rh_require_auth($conn);
 
@@ -11,21 +13,30 @@ if ($postId <= 0) {
     json_error('Falta postId');
 }
 
-$stmt = $conn->prepare("SELECT PostId FROM Post WHERE PostId = ? AND Estado = 'A'");
+$stmt = $conn->prepare("SELECT PostId, UserId FROM Post WHERE PostId = ? AND Estado = 'A'");
 $stmt->bind_param('i', $postId);
 $stmt->execute();
-if (!$stmt->get_result()->fetch_assoc()) {
-    $stmt->close();
+$post = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+if (!$post) {
     json_error('Publicación no encontrada', 404);
 }
-$stmt->close();
+
+// Cuenta privada: si quien pide no puede ver el perfil del autor (no lo sigue),
+// la publicación se trata como inexistente. Sin esto, alcanzaba con conocer o
+// adivinar el id (son correlativos) para leer, comentar o reaccionar a
+// publicaciones de una cuenta privada.
+if (!rh_puede_ver_perfil($conn, $viewerUserId, (int) $post['UserId'])) {
+    json_error('Publicación no encontrada', 404);
+}
 
 $cursor = isset($_GET['cursor']) && $_GET['cursor'] !== '' ? (int) $_GET['cursor'] : null;
 $limit = isset($_GET['limit']) ? max(1, min(50, (int) $_GET['limit'])) : 15;
 
 $sql = "SELECT Comentario.*, Usuario.Username, Usuario.NombreCompleto, Usuario.AvatarPath
         FROM Comentario JOIN Usuario ON Usuario.UserId = Comentario.UserId
-        WHERE Comentario.PostId = ? AND Comentario.Estado = 'A'";
+        WHERE Comentario.PostId = ? AND Comentario.Estado = 'A'"
+        . rh_sql_sin_bloqueados('Comentario.UserId', $viewerUserId);
 $types = 'i';
 $params = [$postId];
 if ($cursor !== null) {

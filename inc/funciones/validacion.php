@@ -24,6 +24,41 @@ function rh_validar_whatsapp(string $numero): bool
     return (bool) preg_match('/^\+?[0-9]{8,20}$/', $numero);
 }
 
+/**
+ * Valida un par latitud/longitud que llega por POST, mirando el valor CRUDO.
+ *
+ * Los endpoints hacían `(float) $_POST['zonaLat']` y con eso aceptaban
+ * cualquier cosa: "abc" y "NaN" terminaban guardados como 0,0 (un punto en el
+ * Golfo de Guinea), y 999 o 1e400 pasaban de largo o reventaban en la base.
+ * Una publicación con la ubicación rota no aparece en el mapa ni en los
+ * filtros por radio, y no avisa a nadie por proximidad.
+ *
+ * Devuelve true si ninguno de los dos campos vino (que sea obligatorio lo
+ * decide cada endpoint) o si los dos son números finitos dentro de rango.
+ */
+function rh_ubicacion_post_valida(string $campoLat, string $campoLng): bool
+{
+    $lat = $_POST[$campoLat] ?? null;
+    $lng = $_POST[$campoLng] ?? null;
+    $faltaLat = $lat === null || $lat === '';
+    $faltaLng = $lng === null || $lng === '';
+    if ($faltaLat && $faltaLng) {
+        return true;
+    }
+    if ($faltaLat || $faltaLng || !is_scalar($lat) || !is_scalar($lng)) {
+        return false;
+    }
+    if (!is_numeric($lat) || !is_numeric($lng)) {
+        return false;
+    }
+    $lat = (float) $lat;
+    $lng = (float) $lng;
+    if (!is_finite($lat) || !is_finite($lng)) {
+        return false;
+    }
+    return $lat >= -90.0 && $lat <= 90.0 && $lng >= -180.0 && $lng <= 180.0;
+}
+
 const RH_MIME_IMAGENES_PERMITIDAS = ['image/jpeg', 'image/png'];
 const RH_EXT_IMAGENES_PERMITIDAS = ['jpg', 'jpeg', 'png'];
 const RH_MAX_IMAGEN_BYTES = 8 * 1024 * 1024; // 8MB

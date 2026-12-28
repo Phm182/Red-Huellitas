@@ -80,6 +80,9 @@ function rh_suscripcion_publica(mysqli $conn, array $usuario): array
         'pagaHasta' => $pagaHasta,
         'metodoActivo' => $usuario['SuscripcionMetodoActivo'] ?? null,
         'ultimoPago' => $usuario['SuscripcionUltimoPago'] ?? null,
+        // Hay débito automático vigente en Mercado Pago (se puede cancelar).
+        'renovacionAutomatica' => ($usuario['SuscripcionMpEstado'] ?? null) === 'authorized',
+        'mpPendiente' => ($usuario['SuscripcionMpEstado'] ?? null) === 'pending',
     ];
 }
 
@@ -163,42 +166,74 @@ function rh_suscripcion_aplicar_pago(
     ?string $mpPaymentId,
     int $meses = 1
 ): void {
-    if ($mpPaymentId !== null) {
-        $stmt = $conn->prepare('SELECT PagoId FROM SuscripcionPago WHERE MpPaymentId = ?');
-        $stmt->bind_param('s', $mpPaymentId);
+    // Todo en una transacción con la fila del usuario bloqueada: Mercado Pago
+    // manda el mismo aviso varias veces, a veces en simultáneo.
+    $conn->begin_transaction();
+    try {
+        $stmt = $conn->prepare('SELECT SuscripcionPagaHasta FROM Usuario WHERE UserId = ? FOR UPDATE');
+        $stmt->bind_param('i', $userId);
         $stmt->execute();
-        $yaAplicado = $stmt->get_result()->fetch_assoc();
+        $usuario = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        if ($yaAplicado) {
+
+        $yaAplicado = false;
+        if ($mpPaymentId !== null) {
+            $stmt = $conn->prepare('SELECT PagoId FROM SuscripcionPago WHERE MpPaymentId = ?');
+            $stmt->bind_param('s', $mpPaymentId);
+            $stmt->execute();
+            $yaAplicado = (bool) $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+        }
+        if (!$usuario || $yaAplicado) {
+            $conn->rollback();
             return;
         }
+
+        $hoy = date('Y-m-d');
+        $pagaHastaActual = $usuario['SuscripcionPagaHasta'] ?? null;
+        $desde = ($pagaHastaActual !== null && strtotime($pagaHastaActual) >= strtotime($hoy))
+            ? date('Y-m-d', strtotime($pagaHastaActual . ' +1 day'))
+            : $hoy;
+        $hasta = date('Y-m-d', strtotime($desde . " +$meses months"));
+
+        $stmt = $conn->prepare(
+            'INSERT INTO SuscripcionPago (UserId, PlanId, Origen, MpPaymentId, MontoPagado, PeriodoDesde, PeriodoHasta)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->bind_param('iissdss', $userId, $planId, $origen, $mpPaymentId, $monto, $desde, $hasta);
+        $stmt->execute();
+        $stmt->close();
+
+        $stmt = $conn->prepare(
+            'UPDATE Usuario SET SuscripcionPlanId = ?, SuscripcionPagaHasta = ?, SuscripcionUltimoPago = NOW(), SuscripcionMetodoActivo = ? WHERE UserId = ?'
+        );
+        $stmt->bind_param('issi', $planId, $hasta, $origen, $userId);
+        $stmt->execute();
+        $stmt->close();
+        $conn->commit();
+    } catch (Throwable $e) {
+        $conn->rollback();
+        throw $e;
     }
+}
 
-    $stmt = $conn->prepare('SELECT SuscripcionPagaHasta FROM Usuario WHERE UserId = ?');
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $usuario = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
-
-    $hoy = date('Y-m-d');
-    $pagaHastaActual = $usuario['SuscripcionPagaHasta'] ?? null;
-    $desde = ($pagaHastaActual !== null && strtotime($pagaHastaActual) >= strtotime($hoy))
-        ? date('Y-m-d', strtotime($pagaHastaActual . ' +1 day'))
-        : $hoy;
-    $hasta = date('Y-m-d', strtotime($desde . " +$meses months"));
-
-    $stmt = $conn->prepare(
-        'UPDATE Usuario SET SuscripcionPlanId = ?, SuscripcionPagaHasta = ?, SuscripcionUltimoPago = NOW(), SuscripcionMetodoActivo = ? WHERE UserId = ?'
-    );
-    $stmt->bind_param('issi', $planId, $hasta, $origen, $userId);
-    $stmt->execute();
-    $stmt->close();
-
-    $stmt = $conn->prepare(
-        'INSERT INTO SuscripcionPago (UserId, PlanId, Origen, MpPaymentId, MontoPagado, PeriodoDesde, PeriodoHasta)
-         VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
-    $stmt->bind_param('iissdss', $userId, $planId, $origen, $mpPaymentId, $monto, $desde, $hasta);
-    $stmt->execute();
-    $stmt->close();
+/**
+ * Corta el débito automático en Mercado Pago. true si quedó cancelado (o ya no
+ * existía). Lo ya pagado sigue vigente hasta su vencimiento.
+ */
+function rh_suscripcion_cancelar_en_mp(string $preapprovalId): bool
+{
+    require_once __DIR__ . '/mercadopago.php';
+    try {
+        $r = rh_mp_api_request('PUT', '/preapproval/' . rawurlencode($preapprovalId), ['status' => 'cancelled']);
+        if ($r['httpCode'] < 400 || $r['httpCode'] === 404) {
+            return true;
+        }
+        // Mercado Pago responde 400 si ya estaba cancelada: se confirma mirándola.
+        $actual = rh_mp_api_request('GET', '/preapproval/' . rawurlencode($preapprovalId));
+        return ($actual['data']['status'] ?? '') === 'cancelled';
+    } catch (RuntimeException $e) {
+        error_log('rh_suscripcion_cancelar_en_mp: ' . $e->getMessage());
+        return false;
+    }
 }

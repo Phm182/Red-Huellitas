@@ -1,0 +1,19 @@
+# Archivos subidos por usuarios: se sirven como archivos y nada más. Aunque
+# alguien lograra subir un .php o un .html, acá no se ejecuta ni se interpreta.
+Options -Indexes -ExecCGI
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(?i:php[0-9]?|phtml|phar|pht|cgi|pl|py|sh|html?|svg|js|htaccess)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.(?i:php[0-9]?|phtml|phar|pht|cgi|pl|py|sh|html?|svg|js|htaccess)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

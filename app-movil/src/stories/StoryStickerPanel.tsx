@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -77,7 +78,7 @@ export function StoryStickerPanel({
             );
           })}
         </View>
-        <Pressable onPress={onCerrar} hitSlop={10}>
+        <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('common.close')} onPress={onCerrar} hitSlop={10}>
           <Ionicons name="close" size={22} color="#fff" />
         </Pressable>
       </View>

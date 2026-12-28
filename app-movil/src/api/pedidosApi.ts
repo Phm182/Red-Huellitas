@@ -34,6 +34,16 @@ export const pedidosApi = {
   comprobanteLink: (pedidoId: number) =>
     apiPost<{ url: string; numeroComprobante: string }>('ajax/pedidos/comprobante_link.php', { pedidoId }, true),
 
+  /** Link para pagar un pedido pendiente (initPoint null = ya estaba pagado). */
+  pagarLink: (pedidoId: number) =>
+    apiPost<{ initPoint: string | null; pedido: Pedido }>('ajax/pedidos/pagar_link.php', { pedidoId }, true),
+
+  verificarPago: (pedidoId: number) =>
+    apiPost<{ pedido: Pedido }>('ajax/pedidos/verificar_pago.php', { pedidoId }, true),
+
+  cancelar: (pedidoId: number) =>
+    apiPost<{ pedido: Pedido }>('ajax/pedidos/cancelar.php', { pedidoId }, true),
+
   reenviarComprobante: (pedidoId: number) =>
     apiPost<null>('ajax/pedidos/reenviar_comprobante.php', { pedidoId }, true),
 };

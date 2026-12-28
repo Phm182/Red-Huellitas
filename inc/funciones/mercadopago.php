@@ -11,6 +11,17 @@
 const RH_MP_API_BASE = 'https://api.mercadopago.com';
 const RH_MP_TIMEOUT_SEGUNDOS = 10;
 
+/**
+ * Base de la API. Sólo se puede desviar a un servidor de pruebas LOCAL (variable
+ * de entorno, y únicamente 127.0.0.1): así los tests automáticos simulan pagos
+ * sin tocar Mercado Pago, y en el hosting no hay forma de apuntarla afuera.
+ */
+function rh_mp_api_base(): string
+{
+    $prueba = (string) getenv('RH_MP_API_BASE_TEST');
+    return preg_match('#^http://127\.0\.0\.1:\d+$#', $prueba) ? $prueba : RH_MP_API_BASE;
+}
+
 function rh_mp_config(): array
 {
     $configFile = __DIR__ . '/../config/mercadopago.local.php';
@@ -93,7 +104,7 @@ function rh_mp_api_request(string $method, string $path, ?array $body = null, ?s
         throw new RuntimeException('Mercado Pago no está configurado');
     }
 
-    $ch = curl_init(RH_MP_API_BASE . $path);
+    $ch = curl_init(rh_mp_api_base() . $path);
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Authorization: Bearer ' . $token,
@@ -125,7 +136,7 @@ function rh_mp_api_request(string $method, string $path, ?array $body = null, ?s
  */
 function rh_mp_oauth_token_request(array $body): array
 {
-    $ch = curl_init(RH_MP_API_BASE . '/oauth/token');
+    $ch = curl_init(rh_mp_api_base() . '/oauth/token');
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
@@ -239,7 +250,13 @@ function rh_mp_oauth_switch_base_url(): string
     if ($redirect === '') {
         return '';
     }
-    $switched = preg_replace('#/[^/]*$#', '/mp-rh-oauth-switch.php', $redirect);
+    // Con el redirect apuntando directo al callback (producción), la pantalla
+    // intermedia es su vecina. El otro nombre es el del puente que se usa en la
+    // PC de desarrollo con ngrok.
+    $vecina = str_ends_with($redirect, '/vendedor_oauth_callback.php')
+        ? '/vendedor_oauth_switch.php'
+        : '/mp-rh-oauth-switch.php';
+    $switched = preg_replace('#/[^/]*$#', $vecina, $redirect);
     return is_string($switched) ? $switched : '';
 }
 
@@ -317,15 +334,129 @@ function rh_mp_oauth_refresh(string $refreshToken): array
 }
 
 /**
- * Re-consulta un preapproval contra la API de Mercado Pago y aplica su
- * estado actual: actualiza SuscripcionMpEstado siempre, y si está
- * 'authorized' aplica el pago (idempotente vía el dedup de MpPaymentId).
- * Requiere que quien llame también haya hecho require_once de
- * funciones/suscripcion.php.
+ * Dirección pública de la app, terminada en "/". Sale de MP_BACK_URL. Mercado
+ * Pago no acepta volver ni avisar a localhost, así que en ese caso va vacía.
+ */
+function rh_mp_base_publica(): string
+{
+    $base = str_replace(' ', '%20', trim((string) (rh_mp_config()['MP_BACK_URL'] ?? '')));
+    if (!str_starts_with($base, 'https://')) {
+        return '';
+    }
+    $base = strtok($base, '?#');
+    return rtrim((string) $base, '/') . '/';
+}
+
+/** URL a la que Mercado Pago avisa los pagos. Vacía si no hay dirección pública. */
+function rh_mp_webhook_url(array $params = []): string
+{
+    $url = str_replace(' ', '%20', trim((string) (rh_mp_config()['MP_WEBHOOK_URL'] ?? '')));
+    if ($url === '') {
+        $base = rh_mp_base_publica();
+        if ($base === '') {
+            return '';
+        }
+        $url = $base . 'inc/ajax/suscripcion/mp_webhook.php';
+    }
+    return $params === [] ? $url : $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+}
+
+/** Id de usuario de Mercado Pago dueño del token de la plataforma. */
+function rh_mp_user_id_plataforma(): string
+{
+    static $id = null;
+    if ($id !== null) {
+        return $id;
+    }
+    // APP_USR-{app}-{fecha}-{hash}-{userId}
+    $token = (string) (rh_mp_config()['MP_ACCESS_TOKEN'] ?? '');
+    if (preg_match('/-(\d+)$/', $token, $m)) {
+        return $id = $m[1];
+    }
+    $yo = rh_mp_api_request('GET', '/users/me');
+    return $id = (string) ($yo['data']['id'] ?? '');
+}
+
+/**
+ * Token vigente de un vendedor conectado, o null si no conectó cuenta.
+ *
+ * Los tokens de OAuth vencen a los 180 días. Cuando faltan menos de 15 se
+ * renueva solo; si la renovación falla y todavía no venció, se usa el actual.
+ */
+function rh_mp_token_vendedor(mysqli $conn, int $vendedorId): ?string
+{
+    $leer = static function () use ($conn, $vendedorId): ?array {
+        $stmt = $conn->prepare(
+            'SELECT AccessToken, RefreshToken,
+                    (ExpiresAt IS NOT NULL AND ExpiresAt < NOW() + INTERVAL 15 DAY) AS PorVencer,
+                    (ExpiresAt IS NOT NULL AND ExpiresAt < NOW()) AS Vencido
+               FROM UsuarioMpCuenta WHERE UserId = ?'
+        );
+        $stmt->bind_param('i', $vendedorId);
+        $stmt->execute();
+        $fila = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $fila ?: null;
+    };
+
+    $cuenta = $leer();
+    if (!$cuenta || (string) $cuenta['AccessToken'] === '') {
+        return null;
+    }
+    if (!(int) $cuenta['PorVencer'] || (string) $cuenta['RefreshToken'] === '') {
+        return (int) $cuenta['Vencido'] ? null : $cuenta['AccessToken'];
+    }
+
+    // El refresh token es de un solo uso: que no lo gasten dos requests a la vez.
+    $candado = 'rh_mp_refresh_' . $vendedorId;
+    $tengo = (int) ($conn->query("SELECT GET_LOCK('$candado', 5) AS L")->fetch_assoc()['L'] ?? 0) === 1;
+    try {
+        $cuenta = $leer() ?? $cuenta;
+        if ($tengo && (int) $cuenta['PorVencer']) {
+            $r = rh_mp_oauth_refresh((string) $cuenta['RefreshToken']);
+            if ($r['httpCode'] < 400 && !empty($r['data']['access_token'])) {
+                $nuevo = (string) $r['data']['access_token'];
+                $refresh = (string) ($r['data']['refresh_token'] ?? $cuenta['RefreshToken']);
+                $segundos = (int) ($r['data']['expires_in'] ?? 15552000);
+                $stmt = $conn->prepare(
+                    'UPDATE UsuarioMpCuenta SET AccessToken = ?, RefreshToken = ?, ExpiresAt = NOW() + INTERVAL ? SECOND
+                      WHERE UserId = ?'
+                );
+                $stmt->bind_param('ssii', $nuevo, $refresh, $segundos, $vendedorId);
+                $stmt->execute();
+                $stmt->close();
+                return $nuevo;
+            }
+            error_log("rh_mp_token_vendedor: no se pudo renovar el token del vendedor $vendedorId (HTTP {$r['httpCode']})");
+        }
+    } catch (RuntimeException $e) {
+        error_log('rh_mp_token_vendedor: ' . $e->getMessage());
+    } finally {
+        if ($tengo) {
+            $conn->query("DO RELEASE_LOCK('$candado')");
+        }
+    }
+    return (int) $cuenta['Vencido'] ? null : $cuenta['AccessToken'];
+}
+
+/**
+ * Trae el estado real de una suscripción desde Mercado Pago y acredita un mes
+ * por cada cuota COBRADA que todavía no esté registrada.
+ *
+ * Que el preapproval figure 'authorized' significa que la persona autorizó el
+ * débito, no que se haya cobrado: acreditar por eso regalaba un mes y encima se
+ * sumaba al del pago. La clave es siempre el id del pago, así que da igual si
+ * el aviso llega por 'payment', por 'preapproval' o por el botón de la app.
+ *
+ * Requiere funciones/suscripcion.php.
  */
 function rh_mp_procesar_preapproval(mysqli $conn, string $preapprovalId): void
 {
-    $resultado = rh_mp_api_request('GET', "/preapproval/$preapprovalId");
+    $id = rawurlencode($preapprovalId);
+    $resultado = rh_mp_api_request('GET', "/preapproval/$id");
+    if ($resultado['httpCode'] >= 500) {
+        throw new RuntimeException('preapproval: HTTP ' . $resultado['httpCode']);
+    }
     $preapproval = $resultado['data'];
     $ref = rh_mp_parse_external_reference($preapproval['external_reference'] ?? null);
     if ($ref === null) {
@@ -333,13 +464,31 @@ function rh_mp_procesar_preapproval(mysqli $conn, string $preapprovalId): void
     }
 
     $estado = $preapproval['status'] ?? null;
-    $stmt = $conn->prepare('UPDATE Usuario SET SuscripcionMpEstado = ? WHERE UserId = ?');
-    $stmt->bind_param('si', $estado, $ref['userId']);
+    $stmt = $conn->prepare(
+        'UPDATE Usuario SET SuscripcionMpEstado = ?, SuscripcionMpId = ?
+          WHERE UserId = ? AND (SuscripcionMpId = ? OR SuscripcionMpId IS NULL)'
+    );
+    $stmt->bind_param('ssis', $estado, $preapprovalId, $ref['userId'], $preapprovalId);
     $stmt->execute();
     $stmt->close();
 
-    if ($estado === 'authorized') {
-        $monto = (float) ($preapproval['auto_recurring']['transaction_amount'] ?? 0);
-        rh_suscripcion_aplicar_pago($conn, $ref['userId'], $ref['planId'], 'mercadopago', $monto, "preapproval:$preapprovalId", 1);
+    $cuotas = rh_mp_api_request('GET', "/authorized_payments/search?preapproval_id=$id");
+    if ($cuotas['httpCode'] >= 500) {
+        throw new RuntimeException('authorized_payments: HTTP ' . $cuotas['httpCode']);
+    }
+    foreach (array_reverse((array) ($cuotas['data']['results'] ?? [])) as $cuota) {
+        $pagoId = (string) ($cuota['payment']['id'] ?? '');
+        if ($pagoId === '' || ($cuota['payment']['status'] ?? '') !== 'approved') {
+            continue;
+        }
+        rh_suscripcion_aplicar_pago(
+            $conn,
+            $ref['userId'],
+            $ref['planId'],
+            'mercadopago',
+            (float) ($cuota['transaction_amount'] ?? $preapproval['auto_recurring']['transaction_amount'] ?? 0),
+            $pagoId,
+            1
+        );
     }
 }

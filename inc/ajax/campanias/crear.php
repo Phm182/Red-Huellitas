@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
+require_once __DIR__ . '/../../funciones/validacion.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/campania.php';
 require_once __DIR__ . '/../../funciones/geo.php';
@@ -26,6 +27,9 @@ $zonaDescripcion = trim($_POST['zonaDescripcion'] ?? '');
 $direccion = trim($_POST['direccion'] ?? '') ?: null;
 $zonaLat = isset($_POST['zonaLat']) ? (float) $_POST['zonaLat'] : null;
 $zonaLng = isset($_POST['zonaLng']) ? (float) $_POST['zonaLng'] : null;
+if (!rh_ubicacion_post_valida('zonaLat', 'zonaLng')) {
+    json_error('La ubicación indicada no es válida');
+}
 $requiereInscripcion = filter_var($_POST['requiereInscripcion'] ?? false, FILTER_VALIDATE_BOOLEAN);
 // Publicar en nombre de un equipo. 0/vacío = la organiza la persona.
 $equipoId = isset($_POST['equipoId']) && $_POST['equipoId'] !== '' ? (int) $_POST['equipoId'] : null;

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/chat.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $userId = rh_require_auth($conn);
 
@@ -25,7 +26,8 @@ $stmt = $conn->prepare(
      JOIN ConversacionParticipante otro ON otro.ConversacionId = c.ConversacionId AND otro.UserId <> cp.UserId
      JOIN Usuario u ON u.UserId = otro.UserId
      WHERE cp.UserId = ? AND cp.Estado = ? AND u.Estado = 'A'
-       AND EXISTS (SELECT 1 FROM Mensaje mx WHERE mx.ConversacionId = c.ConversacionId)
+       AND EXISTS (SELECT 1 FROM Mensaje mx WHERE mx.ConversacionId = c.ConversacionId)"
+     . rh_sql_sin_bloqueados('u.UserId', $userId) . "
      ORDER BY c.UltimoMensajeEn DESC, c.ConversacionId DESC
      LIMIT 50"
 );

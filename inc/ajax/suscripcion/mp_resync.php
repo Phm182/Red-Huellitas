@@ -13,7 +13,7 @@ require_once __DIR__ . '/../../funciones/suscripcion.php';
 $userId = rh_require_auth($conn);
 
 if (!rh_mp_configurado()) {
-    json_error('Mercado Pago no está configurado todavía', 503);
+    json_error('Los pagos con Mercado Pago todavía no están disponibles', 503);
 }
 
 $stmt = $conn->prepare('SELECT SuscripcionMpId FROM Usuario WHERE UserId = ?');
@@ -29,7 +29,8 @@ if (!$usuario || $usuario['SuscripcionMpId'] === null) {
 try {
     rh_mp_procesar_preapproval($conn, $usuario['SuscripcionMpId']);
 } catch (RuntimeException $e) {
-    json_error('Error al comunicarse con Mercado Pago: ' . $e->getMessage(), 502);
+    error_log('mp_resync: ' . $e->getMessage());
+    json_error('Mercado Pago no responde. Probá de nuevo en unos minutos.', 502);
 }
 
 $stmt = $conn->prepare('SELECT * FROM Usuario WHERE UserId = ?');

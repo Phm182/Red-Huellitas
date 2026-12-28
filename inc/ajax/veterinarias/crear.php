@@ -23,9 +23,22 @@ $direccion = trim($_POST['direccion'] ?? '') ?: null;
 $zonaDescripcion = trim($_POST['zonaDescripcion'] ?? '');
 $zonaLat = isset($_POST['zonaLat']) ? (float) $_POST['zonaLat'] : null;
 $zonaLng = isset($_POST['zonaLng']) ? (float) $_POST['zonaLng'] : null;
+if (!rh_ubicacion_post_valida('zonaLat', 'zonaLng')) {
+    json_error('La ubicación indicada no es válida');
+}
 
 if ($nombre === '' || mb_strlen($nombre) > 150) {
     json_error('El nombre es obligatorio (máx 150 caracteres)');
+}
+if ($whatsappNumero !== null) {
+    // La gente lo escribe con espacios, guiones o paréntesis.
+    $whatsappNumero = preg_replace('/[\s().-]/', '', $whatsappNumero);
+    if (!rh_validar_whatsapp($whatsappNumero)) {
+        json_error('El número de WhatsApp no es válido');
+    }
+}
+if ($telefono !== null && mb_strlen($telefono) > 30) {
+    json_error('El teléfono no puede superar los 30 caracteres');
 }
 if ($telefono === null && $whatsappNumero === null) {
     json_error('Indicá al menos un teléfono o número de WhatsApp para contactar');

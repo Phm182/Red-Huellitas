@@ -12,6 +12,8 @@
  * `TorneoPartida`, avanza el torneo (llave o tabla).
  */
 
+require_once __DIR__ . '/bloqueo.php';
+
 require_once __DIR__ . '/juegos.php';
 require_once __DIR__ . '/desafio_tablero.php';
 require_once __DIR__ . '/notificaciones.php';
@@ -111,7 +113,7 @@ function rh_torneo_crear(
         $stmt->execute();
         $existe = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        if (!$existe) {
+        if (!$existe || rh_hay_bloqueo($conn, $userId, $inv)) {
             continue;
         }
         $stmt = $conn->prepare("INSERT IGNORE INTO TorneoParticipante (TorneoId, UserId, Estado) VALUES (?, ?, 'inscripto')");

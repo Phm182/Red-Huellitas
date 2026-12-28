@@ -207,7 +207,7 @@ export function PostCard({ post, onEliminado, index = 0 }: PostCardProps) {
           busy={reaccionBusy}
           onReaccionar={onReaccionar}
         />
-        <Pressable style={styles.actionButton} onPress={onCompartir}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.compartir')} style={styles.actionButton} onPress={onCompartir}>
           <Ionicons name="paper-plane-outline" size={21} color={colors.textMuted} />
         </Pressable>
         <Pressable

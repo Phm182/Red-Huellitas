@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/privacidad.php';
 require_once __DIR__ . '/../../funciones/notificaciones.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $userId = rh_require_auth($conn);
 
@@ -23,6 +24,8 @@ $stmt->close();
 if (!$destino) {
     json_error('El usuario no existe', 404);
 }
+
+rh_require_sin_bloqueo($conn, $userId, $userIdSeguido);
 
 $stmt = $conn->prepare('SELECT SeguimientoId FROM Seguimiento WHERE UserIdSeguidor = ? AND UserIdSeguido = ?');
 $stmt->bind_param('ii', $userId, $userIdSeguido);

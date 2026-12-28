@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../funciones/push.php';
 require_once __DIR__ . '/../../funciones/notificaciones.php';
 require_once __DIR__ . '/../../funciones/chat.php';
 require_once __DIR__ . '/../../funciones/menores.php';
+require_once __DIR__ . '/../../funciones/privacidad.php';
 
 $userId = rh_require_auth($conn);
 
@@ -46,6 +47,18 @@ if (!$historia) {
 }
 if ((int) $historia['UserId'] === $userId) {
     json_error('No podés responder tu propia historia');
+}
+// Misma regla que historias/reaccionar.php: la historia de una cuenta privada
+// que no seguís no se puede responder.
+if (!rh_puede_ver_perfil($conn, $userId, (int) $historia['UserId'])) {
+    json_error('Esta historia ya no está disponible', 404);
+}
+// Responder una historia es escribirle a su autor. Si alguno de los dos es
+// menor de 13 aplica la misma puerta que el chat: antes la respuesta se
+// guardaba igual (el menor la veía) aunque el chat estuviera bloqueado.
+$permisoMenores = rh_chat_permitido($conn, $userId, (int) $historia['UserId']);
+if (!$permisoMenores['ok']) {
+    json_error(rh_chat_motivo_texto($permisoMenores['motivo']), 403, ['motivo' => $permisoMenores['motivo']]);
 }
 
 $stmt = $conn->prepare('INSERT INTO HistoriaRespuesta (HistoriaId, UserId, Texto) VALUES (?, ?, ?)');

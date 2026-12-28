@@ -131,6 +131,11 @@ export default function HueTriviaScreen() {
     siguiente();
   };
 
+  // Antes de cualquier return: debajo del `if` de carga, este hook hacía que
+  // la cantidad de hooks cambiara al terminar de cargar y React tiraba la
+  // pantalla entera (error #310).
+  const record = useRecordJuego('huetrivia');
+
   if (fase === 'cargando' || fase === 'enviando') {
     return (
       <View style={[styles.centro, { backgroundColor: colors.background }]}>
@@ -142,7 +147,6 @@ export default function HueTriviaScreen() {
     );
   }
 
-  const record = useRecordJuego('huetrivia');
 
   if (fase === 'listo') {
     return (

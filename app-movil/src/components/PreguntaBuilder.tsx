@@ -77,7 +77,7 @@ export function PreguntaBuilder({ preguntas, onChange }: PreguntaBuilderProps) {
             <View style={[styles.numero, { backgroundColor: colors.primarySoft }]}>
               <Text style={[type.caption, { color: colors.primary }]}>{index + 1}</Text>
             </View>
-            <Pressable onPress={() => quitarPregunta(index)} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.eliminar')} onPress={() => quitarPregunta(index)} hitSlop={8}>
               <Ionicons name="trash-outline" size={18} color={colors.danger} />
             </Pressable>
           </View>
@@ -110,7 +110,7 @@ export function PreguntaBuilder({ preguntas, onChange }: PreguntaBuilderProps) {
                     onChangeText={(texto) => actualizarOpcion(index, opcionIndex, texto)}
                     style={{ flex: 1 }}
                   />
-                  <Pressable onPress={() => quitarOpcion(index, opcionIndex)} hitSlop={8} style={styles.quitarOpcion}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.quitar')} onPress={() => quitarOpcion(index, opcionIndex)} hitSlop={8} style={styles.quitarOpcion}>
                     <Ionicons name="close-circle" size={20} color={colors.danger} />
                   </Pressable>
                 </View>

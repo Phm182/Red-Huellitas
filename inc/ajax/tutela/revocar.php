@@ -36,7 +36,7 @@ $tutorId = (int) $t['UserIdTutor'];
 if ($userId !== $menorId && $userId !== $tutorId) {
     json_error('No participás de este vínculo', 403);
 }
-if ($t['Estado'] !== 'aceptada') {
+if (!in_array($t['Estado'], ['aceptada', 'en_revision'], true)) {
     json_error('Ese vínculo no está activo', 409);
 }
 
@@ -63,7 +63,7 @@ rh_notificar(
     'tutela_revocada',
     'Vínculo familiar',
     'El vínculo familiar se dio de baja',
-    '/(app)/configuracion',
+    '/(app)/ajustes/familia',
     ['actorUserId' => $userId]
 );
 

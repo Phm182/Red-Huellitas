@@ -32,6 +32,14 @@ if (!$usuario) {
 $targetUserId = (int) $usuario['UserId'];
 $esUnoMismo = $targetUserId === $viewerUserId;
 
+// Si el otro lo bloqueó, su perfil directamente no existe. Si lo bloqueó uno
+// mismo sí se abre, pero sin contenido: hace falta para poder desbloquear.
+$loBloquee = rh_lo_bloquee($conn, $viewerUserId, $targetUserId);
+if (!$loBloquee && rh_hay_bloqueo($conn, $viewerUserId, $targetUserId)
+    && !rh_puede_ver_perfil($conn, $viewerUserId, $targetUserId)) {
+    json_error('Usuario no encontrado', 404);
+}
+
 $stmt = $conn->prepare('SELECT COUNT(*) AS total FROM Seguimiento WHERE UserIdSeguido = ?');
 $stmt->bind_param('i', $targetUserId);
 $stmt->execute();
@@ -77,7 +85,8 @@ json_success([
     'siguiendoYo' => $siguiendoYo,
     'esUnoMismo' => $esUnoMismo,
     'perfilPrivado' => (bool) ($usuario['PerfilPrivado'] ?? 0),
-    'puedeVerContenido' => $puedeVer,
+    'puedeVerContenido' => $puedeVer && !$loBloquee,
+    'bloqueado' => $loBloquee,
     'estadoSeguimiento' => $estadoSeguimiento,
     'mensajePersonal' => $usuario['MensajePersonal'] ?? null,
     'planCodigo' => rh_usuario_plan_codigo_activo($conn, $targetUserId),

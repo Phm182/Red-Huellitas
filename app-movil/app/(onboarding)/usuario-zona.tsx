@@ -18,6 +18,7 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import { centeredContent } from '../../src/theme/layout';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { AppInput } from '../../src/components/AppInput';
+import { PROVINCIAS } from '../../src/utils/provincias';
 
 export default function UsuarioZonaScreen() {
   const { t } = useTranslation();
@@ -29,6 +30,7 @@ export default function UsuarioZonaScreen() {
     'idle'
   );
   const [zonaDescripcion, setZonaDescripcion] = useState('');
+  const [provincia, setProvincia] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -64,15 +66,22 @@ export default function UsuarioZonaScreen() {
   const obtenerUbicacion = async () => {
     setLocationError(null);
     setLocating(true);
-    const permiso = await Location.requestForegroundPermissionsAsync();
-    if (!permiso.granted) {
-      setLocationError(t('onboarding.locationPermissionDenied'));
+    try {
+      const permiso = await Location.requestForegroundPermissionsAsync();
+      if (!permiso.granted) {
+        setLocationError(t('onboarding.locationPermissionDenied'));
+        return;
+      }
+      const posicion = await Location.getCurrentPositionAsync({});
+      setCoords({ lat: posicion.coords.latitude, lng: posicion.coords.longitude });
+      setProvincia(null);
+    } catch {
+      // GPS apagado, sin señal o navegador sin geolocalización: antes la rueda
+      // quedaba girando para siempre.
+      setLocationError(t('onboarding.locationFailed'));
+    } finally {
       setLocating(false);
-      return;
     }
-    const posicion = await Location.getCurrentPositionAsync({});
-    setCoords({ lat: posicion.coords.latitude, lng: posicion.coords.longitude });
-    setLocating(false);
   };
 
   const necesitaAceptarClausula = !(user?.aceptoClausulaAntiCriaderos ?? false);
@@ -150,6 +159,38 @@ export default function UsuarioZonaScreen() {
           )}
         </Pressable>
         {locationError ? <Text style={{ color: colors.danger, marginTop: 8 }}>{locationError}</Text> : null}
+        {locationError || provincia ? (
+          <>
+            <Text style={{ color: colors.text, marginTop: 10, marginBottom: 8 }}>{t('onboarding.elegirProvincia')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {PROVINCIAS.map((p) => {
+                const activa = provincia === p.nombre;
+                return (
+                  <Pressable
+                    key={p.nombre}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: activa }}
+                    onPress={() => {
+                      setProvincia(p.nombre);
+                      setCoords({ lat: p.lat, lng: p.lng });
+                      if (zonaDescripcion.trim() === '') setZonaDescripcion(p.nombre);
+                    }}
+                    style={{
+                      borderWidth: 1,
+                      borderRadius: 20,
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
+                      borderColor: activa ? colors.primary : colors.border,
+                      backgroundColor: activa ? colors.primary : 'transparent',
+                    }}
+                  >
+                    <Text style={{ color: activa ? colors.primaryText : colors.text, fontSize: 13 }}>{p.nombre}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
 
         {necesitaAceptarClausula ? (
           <Pressable
@@ -169,6 +210,12 @@ export default function UsuarioZonaScreen() {
         ) : null}
 
         {error ? <Text style={{ color: colors.danger, marginBottom: 12 }}>{error}</Text> : null}
+
+        {usernameStatus === 'available' && (!coords || zonaDescripcion.trim() === '') ? (
+          <Text style={{ color: colors.textMuted, marginTop: 12 }}>
+            {coords ? t('onboarding.zonaFaltaNombre') : t('onboarding.zonaFalta')}
+          </Text>
+        ) : null}
 
         <Pressable
           style={[styles.button, { backgroundColor: puedeContinuar ? colors.primary : colors.border, marginTop: 16 }]}

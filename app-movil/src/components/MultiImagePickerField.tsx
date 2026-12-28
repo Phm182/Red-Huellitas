@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -174,7 +175,7 @@ function FotoDraggable({
             <Text style={[type.caption, { color: '#fff' }]}>Portada</Text>
           </View>
         ) : null}
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('common.close')}
           onPress={onRemove}
           hitSlop={6}
           style={[styles.removeBadge, { backgroundColor: colors.danger }]}

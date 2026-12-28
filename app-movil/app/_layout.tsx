@@ -31,6 +31,8 @@ function StackWithTheme() {
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
       <Stack.Screen name="(app)" options={{ headerShown: false }} />
+      <Stack.Screen name="privacidad" options={{ title: t('legal.privacidad') }} />
+      <Stack.Screen name="eliminar-cuenta" options={{ title: t('baja.titulo') }} />
       <Stack.Screen name="oauthredirect" options={{ headerShown: false }} />
       <Stack.Screen
         name="modal-reporte"

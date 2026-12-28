@@ -119,10 +119,32 @@ foreach ($filas as $fila) {
             $archivosAusentes++;
         }
 
-        $stmt = $conn->prepare('DELETE FROM HistoriaVista WHERE HistoriaId = ?');
-        $stmt->bind_param('i', $historiaId);
-        $stmt->execute();
-        $stmt->close();
+        // Tablas hijas de la historia. Las interactivas (encuesta, caja de
+        // preguntas, respuestas) se agregaron después de escribir este script
+        // y sus claves foráneas no tienen ON DELETE CASCADE: sin borrarlas
+        // primero, el DELETE de Historia fallaba para toda historia que tuviera
+        // una encuesta, una pregunta o una respuesta — y como el archivo ya se
+        // había borrado arriba, la fila quedaba para siempre apuntando a nada.
+        // El orden importa: primero los nietos (votos, respuestas a preguntas).
+        $hijas = [
+            'DELETE v FROM HistoriaEncuestaVoto v
+               JOIN HistoriaEncuesta e ON e.EncuestaId = v.EncuestaId
+              WHERE e.HistoriaId = ?',
+            'DELETE FROM HistoriaEncuesta WHERE HistoriaId = ?',
+            'DELETE r FROM HistoriaPreguntaRespuesta r
+               JOIN HistoriaPregunta p ON p.PreguntaId = r.PreguntaId
+              WHERE p.HistoriaId = ?',
+            'DELETE FROM HistoriaPregunta WHERE HistoriaId = ?',
+            'DELETE FROM HistoriaRespuesta WHERE HistoriaId = ?',
+            'DELETE FROM HistoriaReaccion WHERE HistoriaId = ?',
+            'DELETE FROM HistoriaVista WHERE HistoriaId = ?',
+        ];
+        foreach ($hijas as $sqlHija) {
+            $stmt = $conn->prepare($sqlHija);
+            $stmt->bind_param('i', $historiaId);
+            $stmt->execute();
+            $stmt->close();
+        }
 
         // Denuncias ya resueltas: se desenganchan para liberar la FK.
         $stmt = $conn->prepare('UPDATE Denuncia SET HistoriaId = NULL WHERE HistoriaId = ?');

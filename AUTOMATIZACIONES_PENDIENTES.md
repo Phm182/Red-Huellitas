@@ -106,6 +106,16 @@ Este archivo se va completando durante el desarrollo. Cada item indica **qué es
 - **Qué**: `069` agrega `PartidaVenceEn`/`PlazoPartidaMinutos` (plazo total de la partida, distinto del plazo por turno); `070` crea las tablas de Torneos (`Torneo`, `TorneoParticipante`, `TorneoPartida`); `071` renombra `PlazoTurnoMinutos` → `PlazoTurnoSegundos` en `JuegoDesafio`/`JuegoSala`/`Torneo` (×60 a los valores existentes) para poder ofrecer plazos de 30 seg / 1 min. Las tres son idempotentes.
 - **Estado**: confirmadas corridas en prod por el usuario. Torneos y el plazo de partida ya operan en vivo.
 
+### 8e. Tarea programada — Pedidos de Mercado Pago sin pagar
+- **Qué**: corre `inc/cli/pedidos_vencidos.php`. Cancela los pedidos que nadie pagó en 24 h y devuelve el stock. Antes de cancelar le pregunta a Mercado Pago, por si el pago entró y el aviso no llegó.
+- **Por qué importa**: sin esto, un pedido abandonado deja el stock descontado para siempre.
+- **En producción** (cron de Hostinger, igual que 8b y 8c):
+  ```
+  */15 * * * * php inc/cli/pedidos_vencidos.php
+  ```
+- **Para ver qué cancelaría sin tocar nada**: `php inc/cli/pedidos_vencidos.php --dry-run`
+- **Estado (2026-12-27)**: script hecho y probado; **falta registrarlo en producción**.
+
 ### 9. Build de iOS — no se pudo hacer esta noche (2026-08-08)
 - **Qué**: se pidió compilar un instalador de iOS junto con el APK de Android. No hay Mac con Xcode en esta máquina (Windows), así que la única forma de compilar para iOS acá es el build en la nube de EAS (`eas build --platform ios`).
 - **Por qué pendiente**: `eas whoami` devuelve "Not logged in" — EAS Build necesita loguearse con la cuenta de Expo del usuario, y eso es un login interactivo (browser/credenciales) que no puedo hacer por mi cuenta. Tampoco hay carpeta `ios/` generada nunca ni perfiles de iOS en `eas.json` (ya los agregué, ver abajo).

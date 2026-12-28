@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/notificaciones.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $userId = rh_require_auth($conn);
 
@@ -20,7 +21,7 @@ if (!is_array($respuestasInput)) {
     json_error('Formato de respuestas inválido');
 }
 
-$stmt = $conn->prepare("SELECT UserId, Nombre FROM Adopcion WHERE AdopcionId = ? AND Estado = 'A'");
+$stmt = $conn->prepare("SELECT UserId, Nombre, EstadoAdopcion FROM Adopcion WHERE AdopcionId = ? AND Estado = 'A'");
 $stmt->bind_param('i', $adopcionId);
 $stmt->execute();
 $adopcion = $stmt->get_result()->fetch_assoc();
@@ -32,6 +33,11 @@ if (!$adopcion) {
 if ((int) $adopcion['UserId'] === $userId) {
     json_error('No podés postularte a tu propia publicación');
 }
+if ($adopcion['EstadoAdopcion'] === 'adoptado') {
+    json_error('Este animal ya fue adoptado', 409);
+}
+
+rh_require_sin_bloqueo($conn, $userId, (int) $adopcion['UserId']);
 
 $stmt = $conn->prepare('SELECT AdopcionPostulacionId FROM AdopcionPostulacion WHERE AdopcionId = ? AND UserId = ?');
 $stmt->bind_param('ii', $adopcionId, $userId);

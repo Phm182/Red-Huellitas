@@ -6,6 +6,7 @@
 require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
+require_once __DIR__ . '/../../funciones/privacidad.php';
 
 $userId = rh_require_auth($conn);
 
@@ -20,15 +21,18 @@ if (!in_array($opcion, ['A', 'B'], true)) {
 }
 
 $stmt = $conn->prepare(
-    "SELECT HistoriaEncuesta.EncuestaId
+    "SELECT HistoriaEncuesta.EncuestaId, Historia.UserId AS AutorUserId
      FROM HistoriaEncuesta
      JOIN Historia ON Historia.HistoriaId = HistoriaEncuesta.HistoriaId
      WHERE HistoriaEncuesta.EncuestaId = ? AND Historia.Estado = 'A' AND Historia.ExpiraEn > NOW()"
 );
 $stmt->bind_param('i', $encuestaId);
 $stmt->execute();
-$existe = (bool) $stmt->get_result()->fetch_assoc();
+$encuestaFila = $stmt->get_result()->fetch_assoc();
 $stmt->close();
+// Cuenta privada: si no podés ver la historia tampoco podés votar su encuesta.
+$existe = $encuestaFila !== null
+    && rh_puede_ver_perfil($conn, $userId, (int) $encuestaFila['AutorUserId']);
 
 if (!$existe) {
     // La historia venció: la encuesta ya no acepta votos.

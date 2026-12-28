@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/notificaciones.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $userId = rh_require_auth($conn);
 
@@ -38,6 +39,8 @@ $autorId = (int) $transito['UserId'];
 if ($autorId === $userId) {
     json_error('No podés interesarte en tu propia publicación');
 }
+
+rh_require_sin_bloqueo($conn, $userId, $autorId);
 
 $stmt = $conn->prepare('SELECT TransitoInteresId FROM TransitoInteres WHERE TransitoId = ? AND UserId = ?');
 $stmt->bind_param('ii', $transitoId, $userId);

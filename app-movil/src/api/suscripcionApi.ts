@@ -13,12 +13,15 @@ export const suscripcionApi = {
       true
     ),
 
-  crearPreapprovalMp: (planId?: number) =>
+  crearPreapprovalMp: (planId?: number, payerEmail?: string) =>
     apiPost<{ initPoint: string | null; mpEstado: string | null }>(
       'ajax/suscripcion/mp_preapproval_crear.php',
-      { ...(planId ? { planId } : {}) },
+      { ...(planId ? { planId } : {}), ...(payerEmail ? { payerEmail } : {}) },
       true
     ),
+
+  /** Corta el débito automático; el plan sigue hasta la fecha ya paga. */
+  cancelarMp: () => apiPost<{ suscripcion: SuscripcionEstado }>('ajax/suscripcion/mp_cancelar.php', {}, true),
 
   resyncMp: () => apiPost<{ suscripcion: SuscripcionEstado }>('ajax/suscripcion/mp_resync.php', {}, true),
 };

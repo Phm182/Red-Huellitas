@@ -306,7 +306,7 @@ export default function DiarioScreen() {
               {t('hueplay.diario.rankingBajada')}
             </Text>
           </View>
-          <Pressable onPress={() => setRankingGlobalVisible(false)} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => setRankingGlobalVisible(false)} hitSlop={10}>
             <Ionicons name="close" size={24} color={colors.textMuted} />
           </Pressable>
         </View>

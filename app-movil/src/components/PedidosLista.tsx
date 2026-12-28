@@ -11,6 +11,7 @@ import { ChipOption, ChipRow } from './ui/ChipRow';
 import { EmptyState } from './ui/EmptyState';
 import { ListCard } from './ui/ListCard';
 import { SkeletonList } from './ui/Skeleton';
+import { formatoPesos } from '../utils/precio';
 
 const ESTADOS: PedidoEstado[] = ['pendiente', 'pagado', 'coordinando', 'entregado', 'cancelado'];
 
@@ -113,8 +114,8 @@ export function PedidosLista({ cargar, esVenta }: Props) {
             const contraparte = esVenta ? item.comprador : item.vendedor;
             const detalle = item.items.map((i) => `${i.cantidad}× ${i.nombreProducto}`).join(', ');
             const monto = esVenta
-              ? `${t('pedidos.montoVendedor')}: $${item.montoVendedor.toLocaleString()}`
-              : `${t('carrito.total')}: $${item.montoProductos.toLocaleString()}`;
+              ? `${t('pedidos.montoVendedor')}: ${formatoPesos(item.montoVendedor)}`
+              : `${t('carrito.total')}: ${formatoPesos(item.montoProductos)}`;
 
             return (
               <ListCard

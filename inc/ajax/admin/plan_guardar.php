@@ -14,7 +14,12 @@ $montoMensual = (float) ($_POST['montoMensual'] ?? 0);
 $orden = (int) ($_POST['orden'] ?? 0);
 $sinComision = !empty($_POST['sinComision']) && $_POST['sinComision'] !== '0' ? 1 : 0;
 $estado = ($_POST['estado'] ?? 'A') === 'I' ? 'I' : 'A';
-$itemsRaw = $_POST['items'] ?? '[]';
+// Se valida antes de tocar nada: con un JSON roto se borraban todos los
+// beneficios del plan y se respondía "guardado".
+$items = json_decode(is_string($_POST['items'] ?? '[]') ? ($_POST['items'] ?? '[]') : '', true);
+if (!is_array($items)) {
+    json_error('La lista de beneficios no es válida');
+}
 
 if ($nombre === '' || $montoMensual <= 0) {
     json_error('Nombre y monto mensual son obligatorios');
@@ -46,10 +51,6 @@ if ($planId <= 0) {
     $stmt->close();
 }
 
-$items = json_decode(is_string($itemsRaw) ? $itemsRaw : '[]', true);
-if (!is_array($items)) {
-    $items = [];
-}
 
 $conn->query('DELETE FROM SuscripcionPlanItem WHERE PlanId = ' . (int) $planId);
 $stmtItem = $conn->prepare(

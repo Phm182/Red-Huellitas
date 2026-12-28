@@ -39,6 +39,19 @@ if (!$cadena) {
     json_error('Cadena no encontrada', 404);
 }
 
+// Sólo se invita a cuentas que existen y están activas. Un id inexistente en
+// la lista hacía fallar la clave foránea a mitad de camino y la invitación
+// completa terminaba en error (con parte de los invitados ya insertados).
+$marcas = implode(',', array_fill(0, count($ids), '?'));
+$stmt = $conn->prepare("SELECT UserId FROM Usuario WHERE Estado = 'A' AND UserId IN ($marcas)");
+$stmt->bind_param(str_repeat('i', count($ids)), ...$ids);
+$stmt->execute();
+$ids = array_map(static fn (array $f) => (int) $f['UserId'], $stmt->get_result()->fetch_all(MYSQLI_ASSOC));
+$stmt->close();
+if ($ids === []) {
+    json_error('No encontramos a ninguna de esas personas', 404);
+}
+
 $stmt = $conn->prepare(
     'INSERT INTO CadenaInvitacion (CadenaId, UserId, InvitadoPorUserId) VALUES (?, ?, ?)
      ON DUPLICATE KEY UPDATE InvitadoPorUserId = VALUES(InvitadoPorUserId)'

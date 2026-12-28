@@ -49,6 +49,9 @@ export default function AppLayout() {
         <Stack.Screen name="solicitudes/index" />
         <Stack.Screen name="ajustes/whatsapp" />
         <Stack.Screen name="ajustes/verificacion-estado" />
+        <Stack.Screen name="ajustes/bloqueados" />
+        <Stack.Screen name="ajustes/familia" />
+        <Stack.Screen name="ajustes/eliminar-cuenta" />
         <Stack.Screen name="buscar" />
         <Stack.Screen name="perfil" />
         <Stack.Screen name="usuario/[username]" />
@@ -120,6 +123,8 @@ export default function AppLayout() {
         <Stack.Screen name="admin/denuncias" />
         <Stack.Screen name="admin/reportes" />
         <Stack.Screen name="admin/planes" />
+        <Stack.Screen name="admin/tutelas" />
+        <Stack.Screen name="admin/pagos" />
       </Stack>
     </AppChrome>
   );

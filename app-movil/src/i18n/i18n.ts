@@ -57,7 +57,8 @@ i18n.use(initReactI18next).init({
     ru: { translation: ru },
   },
   lng: detectarIdiomaInicial(),
-  fallbackLng: 'es',
+  // Lo que falte en otro idioma se muestra en inglés antes que en español.
+  fallbackLng: { es: ['es'], default: ['en', 'es'] },
   interpolation: { escapeValue: false },
   compatibilityJSON: 'v4',
 });

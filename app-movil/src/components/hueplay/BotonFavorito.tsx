@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -23,7 +24,7 @@ export function BotonFavorito({ juegoCodigo, esFavorito, onCambiar, size = 20 }:
   const { colors } = useTheme();
 
   return (
-    <Pressable
+    <Pressable accessibilityRole="button" accessibilityLabel={i18next.t('a11y.favorito')}
       hitSlop={10}
       onPress={(e) => {
         e.stopPropagation?.();

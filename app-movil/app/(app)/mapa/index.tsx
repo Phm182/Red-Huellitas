@@ -673,7 +673,7 @@ export default function MapaScreen() {
             <Text style={[styles.hojaTitulo, { color: colors.text }]}>
               {t('mapa.enEstePunto', { cantidad: seleccion.length })}
             </Text>
-            <Pressable onPress={() => setSeleccion(null)} hitSlop={10}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => setSeleccion(null)} hitSlop={10}>
               <Ionicons name="close" size={22} color={colors.textMuted} />
             </Pressable>
           </View>

@@ -490,7 +490,7 @@ export function StoryCameraCapture({ onCaptured, onClose }: Props) {
       ) : null}
 
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={onClose} style={styles.iconBtn} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.iconBtn} hitSlop={12}>
           <Ionicons name="close" size={28} color="#fff" />
         </Pressable>
         <View style={styles.modeRow}>
@@ -501,7 +501,7 @@ export function StoryCameraCapture({ onCaptured, onClose }: Props) {
             <Text style={[styles.modeText, mode === 'video' && styles.modeActive]}>{t('historias.modeVideo')}</Text>
           </Pressable>
         </View>
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.girarCamara')}
           onPress={() => {
             setCameraReady(false);
             setFacing((f) => (f === 'back' ? 'front' : 'back'));

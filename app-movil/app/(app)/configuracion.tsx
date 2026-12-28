@@ -162,6 +162,7 @@ export default function ConfiguracionScreen() {
     { labelKey: 'settings.whatsappTitle', route: '/(app)/ajustes/whatsapp', icon: 'logo-whatsapp' },
     { labelKey: 'hueplay.soccer.skinsTitulo', route: '/(app)/ajustes/huesoccer-skins', icon: 'football-outline' },
     { labelKey: 'suscripcion.tituloLista', route: '/(app)/suscripcion', icon: 'diamond-outline' },
+    { labelKey: 'familia.titulo', route: '/(app)/ajustes/familia', icon: 'people-outline' },
   ];
 
   return (
@@ -215,6 +216,14 @@ export default function ConfiguracionScreen() {
               icon: 'person-add-outline',
               badge: pendientes,
             }}
+            ultima={false}
+          />
+          <FilaLink
+            item={{ labelKey: 'bloqueo.titulo', route: '/(app)/ajustes/bloqueados', icon: 'ban-outline' }}
+            ultima={false}
+          />
+          <FilaLink
+            item={{ labelKey: 'legal.privacidad', route: '/privacidad', icon: 'document-text-outline' }}
             ultima
           />
         </Seccion>
@@ -303,6 +312,16 @@ export default function ConfiguracionScreen() {
           <Ionicons name="log-out-outline" size={18} color={colors.danger} />
           <Text style={{ color: colors.danger, fontFamily: fonts.bodyBold }}>{t('auth.logout')}</Text>
         </Pressable>
+
+        <Pressable
+          style={styles.eliminar}
+          onPress={() => router.push('/(app)/ajustes/eliminar-cuenta' as never)}
+          accessibilityRole="button"
+        >
+          <Text style={[type.caption, { color: colors.textMuted, textDecorationLine: 'underline' }]}>
+            {t('baja.titulo')}
+          </Text>
+        </Pressable>
       </ScrollView>
     </Atmosphere>
   );
@@ -334,6 +353,7 @@ const styles = StyleSheet.create({
   badgeTexto: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 11 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8, marginHorizontal: 14 },
   chip: { borderWidth: 1, borderRadius: radii.pill, paddingVertical: 8, paddingHorizontal: 12 },
+  eliminar: { alignItems: 'center', paddingVertical: 12 },
   logout: {
     flexDirection: 'row',
     alignItems: 'center',

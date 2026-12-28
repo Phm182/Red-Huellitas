@@ -33,6 +33,15 @@ if ($accion === 'aceptar') {
 
 // Rechazar borra la conversación entera: dejarla archivada guardaría para
 // siempre el mensaje de alguien a quien no quisiste ni contestarle.
+$otro = rh_chat_otro_participante($conn, $conversacionId, $userId);
+if ($otro) {
+    $otroId = (int) $otro['userId'];
+    $stmt = $conn->prepare('REPLACE INTO ChatRechazo (UserIdRechaza, UserIdEmisor) VALUES (?, ?)');
+    $stmt->bind_param('ii', $userId, $otroId);
+    $stmt->execute();
+    $stmt->close();
+}
+
 $stmt = $conn->prepare('DELETE FROM Conversacion WHERE ConversacionId = ?');
 $stmt->bind_param('i', $conversacionId);
 $stmt->execute();

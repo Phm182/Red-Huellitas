@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { pedidosApi } from '../../../src/api/pedidosApi';
 import { Pedido } from '../../../src/types';
@@ -9,6 +9,8 @@ import { centeredContent } from '../../../src/theme/layout';
 import { useTheme } from '../../../src/theme/ThemeProvider';
 import { pedidoEstadoColor } from '../../../src/utils/pedidoEstadoColor';
 import { SkeletonList } from '../../../src/components/ui/Skeleton';
+import { confirmar } from '../../../src/utils/confirmModal';
+import { formatoPesos } from '../../../src/utils/precio';
 
 export default function PedidoDetalleScreen() {
   const { t } = useTranslation();
@@ -17,7 +19,7 @@ export default function PedidoDetalleScreen() {
 
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<'comprobante' | 'email' | 'entregado' | null>(null);
+  const [busy, setBusy] = useState<'comprobante' | 'email' | 'entregado' | 'pagar' | 'verificar' | 'cancelar' | null>(null);
   const [mensaje, setMensaje] = useState<{ texto: string; error: boolean } | null>(null);
 
   const cargar = useCallback(() => {
@@ -61,6 +63,56 @@ export default function PedidoDetalleScreen() {
     if (res.success) cargar();
   };
 
+  const onPagar = async () => {
+    if (!pedido) return;
+    setMensaje(null);
+    setBusy('pagar');
+    const res = await pedidosApi.pagarLink(pedido.pedidoId);
+    setBusy(null);
+    if (!res.success || !res.data) {
+      setMensaje({ texto: res.message, error: true });
+      return;
+    }
+    if (res.data.initPoint) {
+      // En la misma pestaña: después de esperar la respuesta, el navegador
+      // bloquea las ventanas nuevas.
+      if (Platform.OS === 'web') window.location.assign(res.data.initPoint);
+      else void Linking.openURL(res.data.initPoint);
+    } else {
+      setPedido(res.data.pedido);
+      setMensaje({ texto: res.message, error: false });
+    }
+  };
+
+  const onVerificarPago = async () => {
+    if (!pedido) return;
+    setMensaje(null);
+    setBusy('verificar');
+    const res = await pedidosApi.verificarPago(pedido.pedidoId);
+    setBusy(null);
+    if (res.success && res.data) setPedido(res.data.pedido);
+    setMensaje({ texto: res.message, error: !res.success });
+  };
+
+  const onCancelar = async () => {
+    if (!pedido) return;
+    const seguro = await confirmar({
+      titulo: t('pedidos.cancelarTitulo'),
+      mensaje: t('pedidos.cancelarTexto'),
+      textoConfirmar: t('pedidos.cancelar'),
+      textoCancelar: t('pedidos.cancelarNo'),
+      destructivo: true,
+    });
+    if (!seguro) return;
+    setMensaje(null);
+    setBusy('cancelar');
+    const res = await pedidosApi.cancelar(pedido.pedidoId);
+    setBusy(null);
+    if (res.success && res.data) setPedido(res.data.pedido);
+    else cargar();
+    setMensaje({ texto: res.message, error: !res.success });
+  };
+
   const onMarcarEntregado = async () => {
     if (!pedido) return;
     setBusy('entregado');
@@ -92,6 +144,9 @@ export default function PedidoDetalleScreen() {
   const totalUnidades = pedido.items.reduce((acc, i) => acc + i.cantidad, 0);
   const puedeMarcarEntregado = pedido.esVendedor && (pedido.estado === 'coordinando' || pedido.estado === 'pagado');
 
+  const pagoPendiente = pedido.metodoPago === 'mercadopago' && pedido.estado === 'pendiente';
+  const puedeCancelar = pedido.estado === 'pendiente' || pedido.estado === 'coordinando';
+
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }, centeredContent]}>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -120,10 +175,10 @@ export default function PedidoDetalleScreen() {
               {item.nombreProducto}
             </Text>
             <Text style={{ color: colors.textMuted, fontSize: 12, marginLeft: 8 }}>
-              {item.cantidad} x ${item.precioUnitario.toLocaleString()}
+              {item.cantidad} x {formatoPesos(item.precioUnitario)}
             </Text>
             <Text style={{ color: colors.text, fontWeight: '600', marginLeft: 10, minWidth: 70, textAlign: 'right' }}>
-              ${(item.precioUnitario * item.cantidad).toLocaleString()}
+              {formatoPesos((item.precioUnitario * item.cantidad))}
             </Text>
           </View>
         ))}
@@ -137,20 +192,20 @@ export default function PedidoDetalleScreen() {
           <>
             <View style={styles.totalRow}>
               <Text style={{ color: colors.textMuted }}>{t('pedidos.montoProductos')}</Text>
-              <Text style={{ color: colors.text }}>${pedido.montoProductos.toLocaleString()}</Text>
+              <Text style={{ color: colors.text }}>{formatoPesos(pedido.montoProductos)}</Text>
             </View>
             <View style={styles.totalRow}>
               <Text style={{ color: colors.textMuted, fontSize: 12 }}>
                 {t('pedidos.comision', { porcentaje: pedido.porcentajeComision })}
               </Text>
               <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                − ${pedido.montoComision.toLocaleString()}
+                − {formatoPesos(pedido.montoComision)}
               </Text>
             </View>
             <View style={[styles.totalRow, styles.granTotal, { borderTopColor: colors.border }]}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>{t('pedidos.montoVendedor')}</Text>
               <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>
-                ${pedido.montoVendedor.toLocaleString()}
+                {formatoPesos(pedido.montoVendedor)}
               </Text>
             </View>
           </>
@@ -158,7 +213,7 @@ export default function PedidoDetalleScreen() {
           <View style={[styles.totalRow, styles.granTotal, { borderTopColor: colors.border }]}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>{t('carrito.total')}</Text>
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>
-              ${pedido.montoProductos.toLocaleString()}
+              {formatoPesos(pedido.montoProductos)}
             </Text>
           </View>
         )}
@@ -173,12 +228,38 @@ export default function PedidoDetalleScreen() {
         </Pressable>
       ) : null}
 
-      {pedido.metodoPago === 'mercadopago' && pedido.initPoint ? (
+      {pagoPendiente && !pedido.esVendedor ? (
+        <>
+          <Text style={{ color: colors.textMuted, textAlign: 'center', marginBottom: 10 }}>
+            {t('pedidos.pagoPendienteAyuda')}
+          </Text>
+          <Pressable
+            style={[styles.button, { backgroundColor: colors.primary }]}
+            onPress={onPagar}
+            disabled={busy !== null}
+          >
+            {busy === 'pagar' ? (
+              <ActivityIndicator color={colors.primaryText} />
+            ) : (
+              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{t('pedidos.pagarConMp')}</Text>
+            )}
+          </Pressable>
+        </>
+      ) : null}
+
+      {pagoPendiente ? (
         <Pressable
-          style={[styles.button, { backgroundColor: colors.primary }]}
-          onPress={() => Linking.openURL(pedido.initPoint!)}
+          style={[styles.button, { borderWidth: 1, borderColor: colors.primary }]}
+          onPress={onVerificarPago}
+          disabled={busy !== null}
         >
-          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{t('pedidos.pagarConMp')}</Text>
+          {busy === 'verificar' ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <Text style={{ color: colors.primary, fontWeight: '600' }}>
+              {pedido.esVendedor ? t('pedidos.verificarPago') : t('pedidos.yaPague')}
+            </Text>
+          )}
         </Pressable>
       ) : null}
 
@@ -222,6 +303,20 @@ export default function PedidoDetalleScreen() {
             <ActivityIndicator color={colors.primaryText} />
           ) : (
             <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{t('pedidos.marcarEntregadoButton')}</Text>
+          )}
+        </Pressable>
+      ) : null}
+
+      {puedeCancelar ? (
+        <Pressable
+          style={[styles.button, { marginTop: 6 }]}
+          onPress={() => void onCancelar()}
+          disabled={busy !== null}
+        >
+          {busy === 'cancelar' ? (
+            <ActivityIndicator color={colors.danger} />
+          ) : (
+            <Text style={{ color: colors.danger, fontWeight: '600' }}>{t('pedidos.cancelar')}</Text>
           )}
         </Pressable>
       ) : null}

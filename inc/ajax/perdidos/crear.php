@@ -31,6 +31,9 @@ $descripcion = trim($_POST['descripcion'] ?? '') ?: null;
 $ultimoLugarDescripcion = trim($_POST['ultimoLugarDescripcion'] ?? '');
 $ultimoLugarLat = isset($_POST['ultimoLugarLat']) ? (float) $_POST['ultimoLugarLat'] : null;
 $ultimoLugarLng = isset($_POST['ultimoLugarLng']) ? (float) $_POST['ultimoLugarLng'] : null;
+if (!rh_ubicacion_post_valida('ultimoLugarLat', 'ultimoLugarLng')) {
+    json_error('La ubicación indicada no es válida');
+}
 $fechaSuceso = trim($_POST['fechaSuceso'] ?? '');
 
 if (!in_array($tipo, ['perdido', 'encontrado'], true)) {
@@ -47,6 +50,15 @@ if ($ultimoLugarLat === null || $ultimoLugarLng === null) {
 }
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaSuceso)) {
     json_error('fechaSuceso inválida (formato YYYY-MM-DD)');
+}
+// El formato solo no alcanza: '2026-02-30' lo cumple y no existe, y una fecha
+// futura no tiene sentido para algo que ya pasó.
+[$anioSuceso, $mesSuceso, $diaSuceso] = array_map('intval', explode('-', $fechaSuceso));
+if (!checkdate($mesSuceso, $diaSuceso, $anioSuceso)) {
+    json_error('Esa fecha no existe');
+}
+if ($fechaSuceso > date('Y-m-d')) {
+    json_error('La fecha no puede ser futura');
 }
 
 $fotos = [];

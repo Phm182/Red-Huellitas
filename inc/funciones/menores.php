@@ -8,6 +8,8 @@
  * protección sea decorativa.
  */
 
+require_once __DIR__ . '/bloqueo.php';
+
 /** Edad por debajo de la cual aplican las restricciones. */
 const RH_EDAD_MENOR = 13;
 
@@ -171,6 +173,10 @@ function rh_autorizacion_asegurar(mysqli $conn, int $conversacionId, int $userId
  */
 function rh_chat_permitido(mysqli $conn, int $emisor, int $destino, ?int $conversacionId = null): array
 {
+    if (rh_hay_bloqueo($conn, $emisor, $destino)) {
+        return ['ok' => false, 'motivo' => 'usuario_bloqueado'];
+    }
+
     $emisorMenor = rh_es_menor($conn, $emisor);
     $destinoMenor = rh_es_menor($conn, $destino);
 
@@ -211,6 +217,8 @@ function rh_chat_permitido(mysqli $conn, int $emisor, int $destino, ?int $conver
 function rh_chat_motivo_texto(string $motivo): string
 {
     switch ($motivo) {
+        case 'usuario_bloqueado':
+            return 'No podés escribirle a esta cuenta.';
         case 'menor_sin_seguimiento_mutuo':
             return 'Para chatear con una cuenta de menor de 13, ambos se tienen que seguir.';
         case 'menor_sin_tutor':
@@ -222,4 +230,31 @@ function rh_chat_motivo_texto(string $motivo): string
         default:
             return 'No se puede iniciar esta conversación.';
     }
+}
+
+/**
+ * Activa una tutela ya aprobada por la moderación: las conversaciones que el
+ * menor ya tenía pasan a depender de este adulto.
+ */
+function rh_tutela_activar(mysqli $conn, int $tutelaId, int $menorId, int $tutorId): void
+{
+    $stmt = $conn->prepare("UPDATE Tutela SET Estado = 'aceptada', ResueltaEn = NOW() WHERE TutelaId = ?");
+    $stmt->bind_param('i', $tutelaId);
+    $stmt->execute();
+    $stmt->close();
+
+    $stmt = $conn->prepare(
+        'INSERT IGNORE INTO ConversacionAutorizacion (ConversacionId, UserIdMenor, UserIdTutor)
+         SELECT cp.ConversacionId, ?, ? FROM ConversacionParticipante cp WHERE cp.UserId = ?'
+    );
+    $stmt->bind_param('iii', $menorId, $tutorId, $menorId);
+    $stmt->execute();
+    $stmt->close();
+
+    $stmt = $conn->prepare(
+        'UPDATE ConversacionAutorizacion SET UserIdTutor = ? WHERE UserIdMenor = ? AND UserIdTutor IS NULL'
+    );
+    $stmt->bind_param('ii', $tutorId, $menorId);
+    $stmt->execute();
+    $stmt->close();
 }

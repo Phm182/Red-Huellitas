@@ -27,6 +27,7 @@ type IconoChip = ChipOption<never>['icon'];
 
 const TIPOS: TipoListado[] = ['producto', 'servicio'];
 import { ESPECIES, especieI18nKey } from '../../../src/constants/especies';
+import { formatoPesos } from '../../../src/utils/precio';
 
 const ICONO_TIPO: Record<TipoListado, IconoChip> = {
   producto: 'cube-outline',
@@ -225,7 +226,7 @@ export default function ProductosListaScreen() {
             <ListCard
               index={index}
               titulo={item.nombre}
-              subtitulo={`$${item.precio.toLocaleString()}`}
+              subtitulo={formatoPesos(item.precio)}
               // El tipo va primero: sin él, un servicio y un producto se ven
               // igual en la lista y el precio se lee distinto en cada caso.
               meta={`${t(`productos.tipoListado.${item.tipoListado}`)} · ${item.categoria?.nombre ?? ''}${

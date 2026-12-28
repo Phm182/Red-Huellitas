@@ -60,6 +60,11 @@ export default function EquiposScreen() {
     }, [])
   );
 
+  // Los hooks van antes de cualquier return: con useFiltros debajo del
+  // `if (loading)` la cantidad de hooks cambiaba entre el primer render y el
+  // siguiente y React tiraba la pantalla entera (error #310).
+  const f = useFiltros(filtrosEquipos(t));
+
   if (loading) {
     return (
       <Atmosphere style={styles.centrado}>
@@ -69,7 +74,6 @@ export default function EquiposScreen() {
   }
 
   const porTipo = tipoFiltro ? equipos.filter((e) => e.tipo.codigo === tipoFiltro) : equipos;
-  const f = useFiltros(filtrosEquipos(t));
   const filtradosBase = filtrarPorTexto(porTipo, busqueda, (e) => [
     e.nombre,
     e.zonaDescripcion,

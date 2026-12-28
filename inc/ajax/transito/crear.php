@@ -27,6 +27,9 @@ $duracionDias = isset($_POST['duracionDias']) && $_POST['duracionDias'] !== '' ?
 $zonaDescripcion = trim($_POST['zonaDescripcion'] ?? '');
 $zonaLat = isset($_POST['zonaLat']) ? (float) $_POST['zonaLat'] : null;
 $zonaLng = isset($_POST['zonaLng']) ? (float) $_POST['zonaLng'] : null;
+if (!rh_ubicacion_post_valida('zonaLat', 'zonaLng')) {
+    json_error('La ubicación indicada no es válida');
+}
 
 if (!in_array($tipo, ['necesito', 'ofrezco'], true)) {
     json_error("tipo debe ser 'necesito' o 'ofrezco'");

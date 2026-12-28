@@ -23,6 +23,15 @@ function rh_verificar_google_id_token(string $idToken): ?array
         ]);
     }
 
+    // Sin Client IDs configurados no se puede comprobar para QUIÉN se emitió el
+    // token (`aud`). Antes en ese caso se aceptaba cualquier token válido de
+    // Google: uno emitido para otra app cualquiera alcanzaba para entrar a la
+    // cuenta de esa persona acá. Ahora falla cerrado.
+    if (empty($clientIds)) {
+        error_log('rh_verificar_google_id_token: no hay GOOGLE_CLIENT_ID_* en inc/config/google.local.php; login con Google deshabilitado');
+        return null;
+    }
+
     $url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($idToken);
 
     $ch = curl_init($url);
@@ -46,7 +55,7 @@ function rh_verificar_google_id_token(string $idToken): ?array
         return null;
     }
 
-    if (!empty($clientIds) && !in_array($payload['aud'] ?? '', $clientIds, true)) {
+    if (!in_array($payload['aud'] ?? '', $clientIds, true)) {
         return null;
     }
 

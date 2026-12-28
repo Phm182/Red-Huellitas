@@ -6,6 +6,72 @@
 
 const RH_SESION_DURACION_DIAS = 30;
 
+/**
+ * Límite de intentos (tabla IntentoAcceso, migración 076).
+ *
+ * `rh_intentos_superado()` dice si (tipo, clave) ya juntó `$max` intentos en
+ * los últimos `$minutos`; `rh_intentos_registrar()` anota uno más.
+ *
+ * Las tres funciones fallan ABIERTO: si la tabla todavía no existe (migración
+ * sin correr) o la consulta falla, se comportan como si no hubiera límite y
+ * dejan constancia en el log. Un problema con el contador nunca tiene que
+ * dejar a la gente sin poder entrar.
+ *
+ * El tiempo se calcula del lado de MySQL (regla del proyecto: PHP y MySQL
+ * pueden estar en zonas horarias distintas).
+ */
+function rh_intentos_superado(mysqli $conn, string $tipo, string $clave, int $max, int $minutos): bool
+{
+    try {
+        $stmt = $conn->prepare(
+            'SELECT COUNT(*) AS N FROM IntentoAcceso
+              WHERE Tipo = ? AND Clave = ? AND CreatedAt > (NOW() - INTERVAL ? MINUTE)'
+        );
+        $stmt->bind_param('ssi', $tipo, $clave, $minutos);
+        $stmt->execute();
+        $n = (int) ($stmt->get_result()->fetch_assoc()['N'] ?? 0);
+        $stmt->close();
+        return $n >= $max;
+    } catch (Throwable $e) {
+        error_log('rh_intentos_superado: sin límite de intentos (¿falta correr sql/076?): ' . $e->getMessage());
+        return false;
+    }
+}
+
+function rh_intentos_registrar(mysqli $conn, string $tipo, string $clave): void
+{
+    try {
+        $stmt = $conn->prepare('INSERT INTO IntentoAcceso (Tipo, Clave) VALUES (?, ?)');
+        $stmt->bind_param('ss', $tipo, $clave);
+        $stmt->execute();
+        $stmt->close();
+        // Limpieza oportunista: 1 de cada 50 registros barre lo de más de un día.
+        if (random_int(1, 50) === 1) {
+            $conn->query('DELETE FROM IntentoAcceso WHERE CreatedAt < (NOW() - INTERVAL 1 DAY)');
+        }
+    } catch (Throwable $e) {
+        error_log('rh_intentos_registrar: ' . $e->getMessage());
+    }
+}
+
+function rh_intentos_limpiar(mysqli $conn, string $tipo, string $clave): void
+{
+    try {
+        $stmt = $conn->prepare('DELETE FROM IntentoAcceso WHERE Tipo = ? AND Clave = ?');
+        $stmt->bind_param('ss', $tipo, $clave);
+        $stmt->execute();
+        $stmt->close();
+    } catch (Throwable $e) {
+        error_log('rh_intentos_limpiar: ' . $e->getMessage());
+    }
+}
+
+/** Clave de límite para un email: minúsculas y recortado a lo que entra en la columna. */
+function rh_intentos_clave_email(string $email): string
+{
+    return mb_substr(mb_strtolower(trim($email)), 0, 190);
+}
+
 function rh_hash_password(string $password): string
 {
     return password_hash($password, PASSWORD_DEFAULT);
@@ -20,6 +86,19 @@ function rh_verify_password(string $password, ?string $hash): bool
 }
 
 /**
+ * Lo que se guarda en la base en lugar del token: si alguien llegara a leer la
+ * tabla (un backup, una inyección), no puede usar esos valores para entrar.
+ *
+ * Entra en la misma columna de 64: una 'h' + 63 hexadecimales del sha256. La
+ * 'h' no es hexadecimal, así que un valor guardado nunca se confunde con un
+ * token de los viejos, que estaban en claro.
+ */
+function rh_token_guardado(string $token): string
+{
+    return 'h' . substr(hash('sha256', $token), 0, 63);
+}
+
+/**
  * Crea una sesión nueva para el usuario y devuelve el token en texto plano.
  */
 function rh_crear_sesion(mysqli $conn, int $userId, ?string $dispositivo = null): string
@@ -30,7 +109,8 @@ function rh_crear_sesion(mysqli $conn, int $userId, ?string $dispositivo = null)
     $stmt = $conn->prepare(
         'INSERT INTO UsuarioSesion (UserId, Token, Dispositivo, ExpiraEn) VALUES (?, ?, ?, ?)'
     );
-    $stmt->bind_param('isss', $userId, $token, $dispositivo, $expira);
+    $guardado = rh_token_guardado($token);
+    $stmt->bind_param('isss', $userId, $guardado, $dispositivo, $expira);
     $stmt->execute();
     $stmt->close();
 
@@ -68,15 +148,33 @@ function rh_require_auth(mysqli $conn): int
         json_error('No autenticado', 401);
     }
 
-    $stmt = $conn->prepare(
-        'SELECT UserId FROM UsuarioSesion
-         WHERE Token = ? AND RevocadoEn IS NULL AND ExpiraEn > NOW()'
-    );
-    $stmt->bind_param('s', $token);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $row = $result->fetch_assoc();
-    $stmt->close();
+    $buscar = static function (string $guardado) use ($conn): ?array {
+        $stmt = $conn->prepare(
+            'SELECT UserId FROM UsuarioSesion
+             WHERE Token = ? AND RevocadoEn IS NULL AND ExpiraEn > NOW()'
+        );
+        $stmt->bind_param('s', $guardado);
+        $stmt->execute();
+        $fila = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $fila ?: null;
+    };
+
+    $hash = rh_token_guardado($token);
+    $row = $buscar($hash);
+
+    // Sesiones abiertas antes de este cambio: están guardadas en claro. Se
+    // aceptan una vez y se convierten en el momento, así nadie pierde la sesión.
+    // El formato se exige para que un hash leído de la base no sirva de token.
+    if (!$row && preg_match('/^[0-9a-f]{64}$/', $token)) {
+        $row = $buscar($token);
+        if ($row) {
+            $stmt = $conn->prepare('UPDATE UsuarioSesion SET Token = ? WHERE Token = ?');
+            $stmt->bind_param('ss', $hash, $token);
+            $stmt->execute();
+            $stmt->close();
+        }
+    }
 
     if (!$row) {
         json_error('Sesión inválida o expirada', 401);
@@ -116,8 +214,9 @@ function rh_revocar_sesion_actual(mysqli $conn): void
     if (!$token) {
         return;
     }
+    $guardado = rh_token_guardado($token);
     $stmt = $conn->prepare('UPDATE UsuarioSesion SET RevocadoEn = NOW() WHERE Token = ?');
-    $stmt->bind_param('s', $token);
+    $stmt->bind_param('s', $guardado);
     $stmt->execute();
     $stmt->close();
 }

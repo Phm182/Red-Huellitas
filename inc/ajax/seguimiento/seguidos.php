@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/privacidad.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $viewerUserId = rh_require_auth($conn);
 
@@ -19,6 +20,7 @@ $stmt = $conn->prepare(
     "SELECT Usuario.* FROM Seguimiento
      JOIN Usuario ON Usuario.UserId = Seguimiento.UserIdSeguido
      WHERE Seguimiento.UserIdSeguidor = ? AND Usuario.Estado = 'A'
+     " . rh_sql_sin_bloqueados('Usuario.UserId', $viewerUserId) . "
      ORDER BY Seguimiento.CreatedAt DESC"
 );
 $stmt->bind_param('i', $userId);

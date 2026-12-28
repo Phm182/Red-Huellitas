@@ -46,32 +46,18 @@ if ($userId !== $debeConfirmar) {
     json_error('No sos quien tiene que responder esta solicitud', 403);
 }
 
-$nuevo = $accion === 'aceptar' ? 'aceptada' : 'rechazada';
+// Aceptar no activa el vínculo: que las dos cuentas estén de acuerdo no prueba
+// que el adulto sea responsable de ese menor (cualquiera podría convencer a un
+// chico de aceptarlo). Queda en revisión y lo activa la moderación, con la
+// identidad del adulto ya verificada — ver admin/tutela_resolver.php.
+if ($accion === 'aceptar' && !rh_usuario_verificado($conn, $tutorId)) {
+    json_error('El adulto responsable tiene que verificar su identidad antes de activar el vínculo', 403);
+}
+$nuevo = $accion === 'aceptar' ? 'en_revision' : 'rechazada';
 $stmt = $conn->prepare('UPDATE Tutela SET Estado = ?, ResueltaEn = NOW() WHERE TutelaId = ?');
 $stmt->bind_param('si', $nuevo, $tutelaId);
 $stmt->execute();
 $stmt->close();
-
-if ($accion === 'aceptar') {
-    // Al aceptar, las conversaciones que el menor ya tenía abiertas pasan a
-    // necesitar revisión: se les asigna este tutor y quedan pendientes. Si no,
-    // los chats previos al vínculo se quedarían para siempre sin supervisar.
-    $stmt = $conn->prepare(
-        'INSERT IGNORE INTO ConversacionAutorizacion (ConversacionId, UserIdMenor, UserIdTutor)
-         SELECT cp.ConversacionId, ?, ? FROM ConversacionParticipante cp WHERE cp.UserId = ?'
-    );
-    $stmt->bind_param('iii', $menorId, $tutorId, $menorId);
-    $stmt->execute();
-    $stmt->close();
-
-    // Las que ya existían sin tutor asignado quedan a nombre de este.
-    $stmt = $conn->prepare(
-        'UPDATE ConversacionAutorizacion SET UserIdTutor = ? WHERE UserIdMenor = ? AND UserIdTutor IS NULL'
-    );
-    $stmt->bind_param('ii', $tutorId, $menorId);
-    $stmt->execute();
-    $stmt->close();
-}
 
 $otro = $userId === $menorId ? $tutorId : $menorId;
 rh_notificar(
@@ -79,9 +65,9 @@ rh_notificar(
     [$otro],
     'tutela_resuelta',
     'Vínculo familiar',
-    $accion === 'aceptar' ? 'El vínculo quedó activo' : 'La solicitud fue rechazada',
-    '/(app)/configuracion',
+    $accion === 'aceptar' ? 'Aceptaron el vínculo. Lo revisa nuestro equipo antes de activarlo' : 'La solicitud fue rechazada',
+    '/(app)/ajustes/familia',
     ['actorUserId' => $userId]
 );
 
-json_success(['tutelaId' => $tutelaId, 'estado' => $nuevo], $accion === 'aceptar' ? 'Vínculo aceptado' : 'Solicitud rechazada');
+json_success(['tutelaId' => $tutelaId, 'estado' => $nuevo], $accion === 'aceptar' ? 'Vínculo aceptado. Queda en revisión de nuestro equipo' : 'Solicitud rechazada');

@@ -174,7 +174,7 @@ export default function AdministrarCampaniaScreen() {
               </View>
 
               {ins.usuario.whatsappNumero ? (
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityLabel="WhatsApp"
                   onPress={() =>
                     Linking.openURL(`https://wa.me/${ins.usuario.whatsappNumero!.replace(/\D/g, '')}`)
                   }

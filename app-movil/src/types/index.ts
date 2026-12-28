@@ -249,6 +249,9 @@ export interface PerfilPublico {
   siguiendoYo: boolean;
   esUnoMismo: boolean;
   planCodigo?: string | null;
+  /** Yo bloqueé a esta persona. */
+  bloqueado?: boolean;
+  puedeVerContenido?: boolean;
 }
 
 export interface BusquedaResultado {
@@ -845,6 +848,10 @@ export interface SuscripcionEstado {
   pagaHasta: string | null;
   metodoActivo: SuscripcionMetodo | null;
   ultimoPago: string | null;
+  /** Débito automático vigente en Mercado Pago. */
+  renovacionAutomatica?: boolean;
+  /** Se abrió Mercado Pago pero todavía no se autorizó. */
+  mpPendiente?: boolean;
 }
 
 export interface SuscripcionPlanItem {
@@ -1039,6 +1046,64 @@ export interface AdminResumen {
   verificacionesPendientes: number;
   denunciasPendientes: number;
   reportesPendientes: number;
+  tutelasPendientes?: number;
+  pagosManualesPendientes?: number;
+}
+
+export interface AdminTutelaPersona {
+  userId: number;
+  nombre: string;
+  usuario: string | null;
+  email: string;
+  edad: number | null;
+  altaEn: string;
+}
+
+export interface AdminTutela {
+  tutelaId: number;
+  iniciadaPor: 'menor' | 'tutor';
+  creadaEn: string;
+  menor: AdminTutelaPersona;
+  tutor: AdminTutelaPersona & { verificado: boolean; nombreDni: string | null };
+}
+
+export interface AdminPagoManual {
+  solicitudId: number;
+  creadaEn: string;
+  planNombre: string;
+  monto: number;
+  usuario: { userId: number; nombre: string; username: string | null; email: string; whatsapp: string | null };
+}
+
+export type TutelaEstado = 'pendiente' | 'en_revision' | 'aceptada' | 'rechazada' | 'revocada';
+
+export interface PersonaMini {
+  userId: number;
+  nombre: string;
+  usuario: string | null;
+  avatarPath: string | null;
+}
+
+export interface Tutela {
+  tutelaId: number;
+  estado: TutelaEstado;
+  soyMenor: boolean;
+  puedoResolver: boolean;
+  menor: PersonaMini;
+  tutor: PersonaMini;
+}
+
+export interface TutelaListado {
+  items: Tutela[];
+  yo: { edad: number | null; fechaCargada: boolean; esMenor: boolean; tutorUserId: number | null };
+}
+
+export interface ChatAutorizacion {
+  conversacionId: number;
+  estado: 'pendiente' | 'autorizada' | 'bloqueada';
+  mensajes: number;
+  menor: PersonaMini;
+  otro: PersonaMini;
 }
 
 /** Datos del usuario tal como los ve un moderador (incluye email y estado). */

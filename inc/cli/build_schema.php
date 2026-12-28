@@ -182,7 +182,8 @@ $sqlTest = preg_replace(
 $tmp = sys_get_temp_dir() . '/rh_build_schema_test.sql';
 file_put_contents($tmp, $sqlTest);
 
-$mysql = 'C:\\xampp\\mysql\\bin\\mysql.exe';
+// XAMPP no agrega mysql al PATH; en cualquier otro lado sí está.
+$mysql = is_file('C:\\xampp\\mysql\\bin\\mysql.exe') ? 'C:\\xampp\\mysql\\bin\\mysql.exe' : 'mysql';
 $cmd = sprintf(
     '"%s" --default-character-set=utf8mb4 -u root %s < "%s" 2>&1',
     $mysql,

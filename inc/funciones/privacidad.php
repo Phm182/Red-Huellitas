@@ -7,12 +7,15 @@
  * punto donde esto se rompe fácil: alcanza con olvidarse de un endpoint para
  * que la privacidad quede de adorno.
  */
+require_once __DIR__ . '/bloqueo.php';
 
 /**
  * ¿`$viewerUserId` puede ver el contenido de `$targetUserId`?
  *
  * Sí cuando: es él mismo, el perfil es público, ya lo sigue, o es admin
  * (moderación tiene que poder revisar denuncias sobre cuentas privadas).
+ *
+ * Nunca cuando hay un bloqueo entre los dos, salvo que mire un admin.
  */
 function rh_puede_ver_perfil(mysqli $conn, int $viewerUserId, int $targetUserId): bool
 {
@@ -28,6 +31,14 @@ function rh_puede_ver_perfil(mysqli $conn, int $viewerUserId, int $targetUserId)
 
     if (!$fila) {
         return false;
+    }
+    if (rh_hay_bloqueo($conn, $viewerUserId, $targetUserId)) {
+        $stmt = $conn->prepare("SELECT 1 FROM Usuario WHERE UserId = ? AND Rol = 'admin'");
+        $stmt->bind_param('i', $viewerUserId);
+        $stmt->execute();
+        $esAdmin = (bool) $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $esAdmin;
     }
     if ((int) $fila['PerfilPrivado'] === 0) {
         return true;

@@ -10,10 +10,15 @@ import { MpVendedorEstado, SuscripcionEstado, VerificacionEstado } from '../../.
 import { centeredContent } from '../../../src/theme/layout';
 import { useTheme } from '../../../src/theme/ThemeProvider';
 import { SkeletonList } from '../../../src/components/ui/Skeleton';
+import { useAuth } from '../../../src/auth/AuthProvider';
+import { AppInput } from '../../../src/components/AppInput';
+import { confirmar as confirmarModal } from '../../../src/utils/confirmModal';
+import { formatoPesos } from '../../../src/utils/precio';
 
 export default function SuscripcionScreen() {
   const { t } = useTranslation();
   const { colors, theme } = useTheme();
+  const { user } = useAuth();
 
   const [verificacion, setVerificacion] = useState<VerificacionEstado | null>(null);
   const [loadingGate, setLoadingGate] = useState(true);
@@ -29,6 +34,8 @@ export default function SuscripcionScreen() {
   const [enviandoMp, setEnviandoMp] = useState(false);
   const [mpError, setMpError] = useState<string | null>(null);
   const [mpInitPoint, setMpInitPoint] = useState<string | null>(null);
+  const [emailMp, setEmailMp] = useState('');
+  const [cancelandoMp, setCancelandoMp] = useState(false);
   const [resincronizando, setResincronizando] = useState(false);
 
   const [mpVendedor, setMpVendedor] = useState<MpVendedorEstado | null>(null);
@@ -119,14 +126,34 @@ export default function SuscripcionScreen() {
   const onPagarMp = async () => {
     setMpError(null);
     setEnviandoMp(true);
-    const res = await suscripcionApi.crearPreapprovalMp(planElegido ?? undefined);
+    const res = await suscripcionApi.crearPreapprovalMp(planElegido ?? undefined, emailMp.trim() || undefined);
     setEnviandoMp(false);
     if (res.success && res.data?.initPoint) {
       setMpInitPoint(res.data.initPoint);
-      Linking.openURL(res.data.initPoint);
+      // En web, en la misma pestaña: tras esperar la respuesta el navegador
+      // bloquea las ventanas nuevas.
+      if (Platform.OS === 'web') window.location.assign(res.data.initPoint);
+      else void Linking.openURL(res.data.initPoint);
     } else {
       setMpError(res.message);
     }
+  };
+
+  const onCancelarDebito = async () => {
+    const seguro = await confirmarModal({
+      titulo: t('suscripcion.cancelarTitulo'),
+      mensaje: t('suscripcion.cancelarTexto', { fecha: suscripcion?.pagaHasta ?? '' }),
+      textoConfirmar: t('suscripcion.cancelarDebito'),
+      textoCancelar: t('common.no'),
+      destructivo: true,
+    });
+    if (!seguro) return;
+    setMpError(null);
+    setCancelandoMp(true);
+    const res = await suscripcionApi.cancelarMp();
+    setCancelandoMp(false);
+    if (res.success && res.data) setSuscripcion(res.data.suscripcion);
+    else setMpError(res.message);
   };
 
   const onResync = async () => {
@@ -221,6 +248,23 @@ export default function SuscripcionScreen() {
         ) : (
           <Text style={{ color: colors.textMuted, marginTop: 8 }}>{t('suscripcion.sinSuscripcion')}</Text>
         )}
+        {suscripcion?.renovacionAutomatica ? (
+          <>
+            <Text style={{ color: colors.textMuted, marginTop: 8 }}>{t(suscripcion.activa ? 'suscripcion.debitoActivo' : 'suscripcion.esperandoCobro')}</Text>
+            <Pressable
+              onPress={() => void onCancelarDebito()}
+              disabled={cancelandoMp}
+              accessibilityRole="button"
+              style={{ paddingTop: 12 }}
+            >
+              {cancelandoMp ? (
+                <ActivityIndicator color={colors.danger} />
+              ) : (
+                <Text style={{ color: colors.danger, fontWeight: '600' }}>{t('suscripcion.cancelarDebito')}</Text>
+              )}
+            </Pressable>
+          </>
+        ) : null}
       </View>
 
       {!verificada ? (
@@ -259,7 +303,7 @@ export default function SuscripcionScreen() {
           >
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>{plan.nombre}</Text>
             <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 4 }}>
-              ${plan.montoMensual.toLocaleString('es-AR')}/mes
+              {formatoPesos(plan.montoMensual)}/mes
             </Text>
             {plan.descripcion ? (
               <Text style={{ color: colors.textMuted, marginTop: 8 }}>{plan.descripcion}</Text>
@@ -275,10 +319,26 @@ export default function SuscripcionScreen() {
 
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('suscripcion.pagarCon')}</Text>
 
+      {!suscripcion?.renovacionAutomatica ? (
+        <>
+          <AppInput
+            value={emailMp}
+            onChangeText={setEmailMp}
+            placeholder={t('suscripcion.emailMpPlaceholder')}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 10 }}>
+            {t('suscripcion.emailMpAyuda', { email: user?.email ?? '' })}
+          </Text>
+        </>
+      ) : null}
+
       <Pressable
-        style={[styles.button, { backgroundColor: colors.primary, opacity: verificada ? 1 : 0.45 }]}
+        style={[styles.button, { backgroundColor: colors.primary, opacity: verificada && !suscripcion?.renovacionAutomatica ? 1 : 0.45 }]}
         onPress={onPagarMp}
-        disabled={enviandoMp || !verificada || !planElegido}
+        disabled={enviandoMp || !verificada || !planElegido || suscripcion?.renovacionAutomatica}
       >
         {enviandoMp ? (
           <ActivityIndicator color={colors.primaryText} />
@@ -286,7 +346,7 @@ export default function SuscripcionScreen() {
           <Text style={{ color: colors.primaryText, fontWeight: '600' }}>{t('suscripcion.pagarMercadoPago')}</Text>
         )}
       </Pressable>
-      {mpInitPoint ? (
+      {mpInitPoint || suscripcion?.mpPendiente || suscripcion?.renovacionAutomatica ? (
         <Pressable
           style={[styles.button, { borderWidth: 1, borderColor: colors.primary, marginTop: 8 }]}
           onPress={onResync}

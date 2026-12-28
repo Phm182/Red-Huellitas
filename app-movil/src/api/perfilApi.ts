@@ -55,4 +55,11 @@ export const perfilApi = {
       { activo: activo ? '1' : '0' },
       true
     ),
+
+  bajaInfo: () =>
+    apiGet<{ pideClave: boolean; pedidosAbiertos: number }>('ajax/perfil/cuenta_eliminar.php', undefined, true),
+
+  /** Baja definitiva. Contraseña, o la palabra ELIMINAR si entra sólo con Google. */
+  eliminarCuenta: (datos: { password: string } | { confirmacion: string }) =>
+    apiPost<{ eliminada: boolean }>('ajax/perfil/cuenta_eliminar.php', datos, true),
 };

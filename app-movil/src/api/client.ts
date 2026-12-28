@@ -42,11 +42,35 @@ function getApiUrl(): string {
  * deja subir el error.
  */
 async function fetchConReintento(url: string, init: RequestInit): Promise<Response> {
+  // Se reintentan las lecturas y las subidas de archivos (el caso de arriba).
+  // Los demás POST no: uno que falló pudo haber llegado igual (se cortó la
+  // respuesta, no el envío) y repetirlo duplicaba mensajes y compras.
+  const esLectura = (init.method ?? 'GET') === 'GET';
+  const esSubida = init.body instanceof FormData;
+  // Subir fotos o videos puede tardar minutos (la moderación automática corre en
+  // el mismo pedido); el resto no tiene por qué dejar la pantalla colgada.
+  const limiteMs = esSubida ? 300_000 : esLectura ? 30_000 : 90_000;
+
+  let vencio = false;
+  const intentar = async () => {
+    const corte = new AbortController();
+    const reloj = setTimeout(() => {
+      vencio = true;
+      corte.abort();
+    }, limiteMs);
+    try {
+      return await fetch(url, { ...init, signal: corte.signal });
+    } finally {
+      clearTimeout(reloj);
+    }
+  };
+
   try {
-    return await fetch(url, init);
+    return await intentar();
   } catch (e) {
+    if (!(esLectura || esSubida) || vencio) throw e;
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    return await fetch(url, init);
+    return await intentar();
   }
 }
 
@@ -89,10 +113,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<A
   try {
     response = await fetchConReintento(url, { method, headers, body: requestBody });
   } catch (e) {
-    const hint =
-      Platform.OS === 'web'
-        ? `No se pudo conectar con ${API_URL}. Si estás en la PC abrí http://localhost:8081 (Expo), no el sitio de bitflow. ¿XAMPP/Apache encendido?`
-        : `No se pudo conectar con ${API_URL}.`;
+    // La pista de XAMPP/Expo sólo le sirve a quien desarrolla en esta PC. A
+    // cualquier otra persona (web publicada o app instalada) le llegaba ese
+    // texto técnico, con la URL interna de la API, cada vez que se quedaba
+    // sin conexión.
+    const enDesarrolloLocal = API_URL.includes('//localhost') || API_URL.includes('//127.0.0.1');
+    const hint = enDesarrolloLocal
+      ? `No se pudo conectar con ${API_URL}. Si estás en la PC abrí http://localhost:8081 (Expo), no el sitio de bitflow. ¿XAMPP/Apache encendido?`
+      : 'No pudimos conectarnos. Revisá tu conexión a internet y probá de nuevo.';
     // status: 0 = nunca hubo respuesta del servidor (sin red, timeout, DNS).
     // Importante distinguirlo de un 401 real: quien llama (ej. AuthProvider al
     // reabrir la app) no debe borrar una sesión válida sólo porque no hubo wifi.
@@ -107,7 +135,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<A
     if (!cleaned) {
       return {
         success: false,
-        message: `Servidor sin respuesta (HTTP ${response.status}). Revisá límites de subida o el endpoint.`,
+        message: 'El servidor no respondió bien. Probá de nuevo en un rato.',
         data: null,
         status: response.status,
       };
@@ -118,8 +146,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<A
       response.status === 413
         ? 'El archivo es demasiado grande para el servidor.'
         : response.status >= 500
-          ? 'Error interno del servidor al subir.'
-          : 'Respuesta inválida del servidor (¿SQL 022 OverlayJson o PHP desactualizado?).';
+          ? 'Tuvimos un problema en el servidor. Probá de nuevo en un rato.'
+          : 'El servidor no respondió bien. Probá de nuevo en un rato.';
     // Igual que arriba: acá sí hubo respuesta del servidor (tenemos response.status
     // real), sólo que el body no se pudo parsear. Tampoco es un 401 de verdad.
     return { success: false, message: hint, data: null, status: response.status };

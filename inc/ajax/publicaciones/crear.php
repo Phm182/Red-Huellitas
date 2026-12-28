@@ -13,6 +13,9 @@ try {
         json_error('Necesitás tu cuenta verificada para publicar', 403);
     }
 
+    if (!is_string($_POST['texto'] ?? '')) {
+        json_error('El texto no es válido');
+    }
     $texto = trim($_POST['texto'] ?? '') ?: null;
     if ($texto !== null && mb_strlen($texto) > 2200) {
         json_error('El texto no puede superar los 2200 caracteres');

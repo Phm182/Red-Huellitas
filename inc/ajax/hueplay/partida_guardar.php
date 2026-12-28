@@ -15,7 +15,7 @@ $userId = rh_require_auth($conn);
 
 $codigo = trim($_POST['juegoCodigo'] ?? '');
 $puntos = (int) ($_POST['puntos'] ?? 0);
-$duracion = isset($_POST['duracionSegundos']) ? (int) $_POST['duracionSegundos'] : null;
+$duracion = isset($_POST['duracionSegundos']) ? (int) $_POST['duracionSegundos'] : 0;
 
 if (!rh_juego_existe($codigo)) {
     json_error('Juego desconocido');

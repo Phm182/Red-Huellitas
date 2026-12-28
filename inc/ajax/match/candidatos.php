@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/especies.php';
 require_once __DIR__ . '/../../funciones/mascotas.php';
 require_once __DIR__ . '/../../funciones/match.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 const RH_MATCH_RADIOS_VALIDOS = [20, 50, 100];
 
@@ -72,6 +73,7 @@ $sql = "SELECT Mascota.*,
 $types = 'dddii';
 $params = [$viewerLat, $viewerLng, $viewerLat, $userId, $mascotaIdOrigen];
 
+$sql .= rh_sql_sin_bloqueados('Mascota.UserId', $userId);
 if (in_array($especie, rh_especies_validas(), true)) {
     $sql .= ' AND Mascota.Especie = ?';
     $types .= 's';

@@ -64,7 +64,11 @@ export function chromeForPath(pathname: string): Chrome {
     pathname.includes('/nueva_video') ||
     pathname.includes('/publicaciones/') ||
     pathname.includes('/mascota/') ||
-    pathname.includes('/historia-vistas');
+    pathname.includes('/historia-vistas') ||
+    // Formularios y pantallas con acciones abajo: las burbujas quedaban encima
+    // de "Guardar", "Pagar" o "Aprobar".
+    /\/(nueva|nuevo|editar|postular|suscripcion)$/.test(pathname) ||
+    /\/(ajustes|admin|carrito|pedidos)(\/|$)/.test(pathname);
 
   return { header: true, tabBar: true, dock: !sinDock, composer: conComposer };
 }

@@ -18,6 +18,13 @@ if (!rh_validar_password($password)) {
     json_error('La contraseña debe tener al menos 8 caracteres', 400);
 }
 
+// Tope de intentos: 5 códigos incorrectos en 15 minutos por cuenta. El código
+// tiene sólo 6 dígitos; sin tope se puede recorrer entero antes de que venza.
+$claveIntentos = rh_intentos_clave_email($email);
+if (rh_intentos_superado($conn, 'reset_codigo', $claveIntentos, 5, 15)) {
+    json_error('Demasiados intentos. Pedí un código nuevo y esperá unos minutos antes de volver a probar.', 429);
+}
+
 $stmt = $conn->prepare(
     "SELECT UserId FROM Usuario WHERE Email = ? AND Estado = 'A' LIMIT 1"
 );
@@ -27,6 +34,7 @@ $usuario = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 if (!$usuario) {
+    rh_intentos_registrar($conn, 'reset_codigo', $claveIntentos);
     json_error('Código o email inválidos', 400);
 }
 $userId = (int) $usuario['UserId'];
@@ -57,8 +65,19 @@ foreach ($resets as $row) {
 }
 
 if ($matchId === null) {
+    rh_intentos_registrar($conn, 'reset_codigo', $claveIntentos);
+    // Al llegar al tope se anulan los códigos vigentes: quien estaba adivinando
+    // tiene que arrancar de cero con un código que no recibe.
+    if (rh_intentos_superado($conn, 'reset_codigo', $claveIntentos, 5, 15)) {
+        $stmt = $conn->prepare('UPDATE PasswordReset SET UsadoEn = NOW() WHERE UserId = ? AND UsadoEn IS NULL');
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $stmt->close();
+    }
     json_error('Código inválido o vencido', 400);
 }
+rh_intentos_limpiar($conn, 'reset_codigo', $claveIntentos);
+rh_intentos_limpiar($conn, 'login', $claveIntentos);
 
 $hash = rh_hash_password($password);
 $stmt = $conn->prepare('UPDATE Usuario SET PasswordHash = ?, UpdatedAt = NOW() WHERE UserId = ?');

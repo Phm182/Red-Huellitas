@@ -380,7 +380,7 @@ export default function DesafiosScreen() {
                     </Text>
                   </View>
                   {!d.soyRetador ? (
-                    <Pressable onPress={() => rechazar(d)} hitSlop={8} style={styles.iconoBoton}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => rechazar(d)} hitSlop={8} style={styles.iconoBoton}>
                       <Ionicons name="close" size={20} color={colors.textMuted} />
                     </Pressable>
                   ) : null}

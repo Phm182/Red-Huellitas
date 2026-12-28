@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/chat.php';
 require_once __DIR__ . '/../../funciones/menores.php';
+require_once __DIR__ . '/../../funciones/privacidad.php';
 
 $userId = rh_require_auth($conn);
 
@@ -40,6 +41,19 @@ $stmt->close();
 
 if (!$existe) {
     json_error('Esta pregunta ya no está disponible', 404);
+}
+if (!rh_puede_ver_perfil($conn, $userId, (int) $historia['UserId'])) {
+    json_error('Esta pregunta ya no está disponible', 404);
+}
+// La caja de preguntas es texto libre que le llega al autor de la historia:
+// si alguno de los dos es menor de 13 tiene que pasar por la misma puerta que
+// el chat. Sin esto cualquier desconocido podía dejarle un mensaje (un número
+// de teléfono, por ejemplo) a un menor respondiendo su pregunta.
+if ((int) $historia['UserId'] !== $userId) {
+    $permisoMenores = rh_chat_permitido($conn, $userId, (int) $historia['UserId']);
+    if (!$permisoMenores['ok']) {
+        json_error(rh_chat_motivo_texto($permisoMenores['motivo']), 403, ['motivo' => $permisoMenores['motivo']]);
+    }
 }
 
 $stmt = $conn->prepare('INSERT INTO HistoriaPreguntaRespuesta (PreguntaId, UserId, Texto) VALUES (?, ?, ?)');

@@ -154,7 +154,8 @@ export function FloatingDock({ columnWidth, columnLeft, tabBarVisible }: Props) 
 
   const hostStyle =
     Platform.OS === 'web'
-      ? { position: 'fixed' as const, left: columnLeft, width: columnWidth, top: 0, bottom: 0 }
+      ? { // 'fixed' existe en react-native-web pero no en los tipos de RN.
+        position: 'fixed' as 'absolute', left: columnLeft, width: columnWidth, top: 0, bottom: 0 }
       : { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 };
 
   return (

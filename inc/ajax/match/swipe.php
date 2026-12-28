@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../funciones/push.php';
 require_once __DIR__ . '/../../funciones/mascotas.php';
 require_once __DIR__ . '/../../funciones/match.php';
 require_once __DIR__ . '/../../funciones/notificaciones.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $userId = rh_require_auth($conn);
 
@@ -54,6 +55,8 @@ if ((int) $destino['UserId'] === $userId) {
 if (!$destino['DisponibleParaMatch'] || $destino['Estado'] !== 'A') {
     json_error('Esa mascota ya no está disponible para Match');
 }
+rh_require_sin_bloqueo($conn, $userId, (int) $destino['UserId']);
+
 if (!rh_usuario_verificado($conn, (int) $destino['UserId'])) {
     json_error('Esa mascota ya no está disponible para Match');
 }

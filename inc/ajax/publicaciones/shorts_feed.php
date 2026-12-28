@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/publicaciones.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $viewerUserId = rh_require_auth($conn);
 
@@ -58,12 +59,17 @@ if ($soloRecomendados) {
     $recLimit = max(1, (int) floor($limit / 5));
 }
 
+// Los recomendados son publicaciones de gente que el usuario NO sigue: las de
+// cuentas privadas (o suspendidas) no pueden aparecer acá — antes se colaban en
+// el feed de cualquiera.
 $sql = "SELECT Post.*, COUNT(pr.PostReaccionId) AS reaccionesRecientes
         FROM Post
         LEFT JOIN PostReaccion pr ON pr.PostId = Post.PostId AND pr.CreatedAt > (NOW() - INTERVAL 72 HOUR)
         WHERE Post.UserId NOT IN ($placeholders)
+          AND Post.UserId IN (SELECT UserId FROM Usuario WHERE PerfilPrivado = 0 AND Estado = 'A')
           AND Post.VideoPath IS NOT NULL
-          AND Post.Estado = 'A'";
+          AND Post.Estado = 'A'"
+    . rh_sql_sin_bloqueados('Post.UserId', $viewerUserId);
 $recTypes = $followedTypes;
 $recParams = $followedIds;
 if ($soloRecomendados && $cursor !== null) {

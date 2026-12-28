@@ -12,6 +12,7 @@ import { centeredContent } from '../../../src/theme/layout';
 import { useTheme } from '../../../src/theme/ThemeProvider';
 import { filtrarPorTexto } from '../../../src/utils/filtrarPorTexto';
 import { rhMediaUrl } from '../../../src/utils/media';
+import { formatoPesos } from '../../../src/utils/precio';
 
 export default function CarritoScreen() {
   const { t } = useTranslation();
@@ -131,7 +132,7 @@ export default function CarritoScreen() {
               {t('pedidos.vendedorLabel')}: {pedido.vendedor.nombreCompleto}
             </Text>
             <Text style={{ color: colors.textMuted, marginBottom: 8 }}>
-              {t('carrito.total')}: ${pedido.montoProductos.toLocaleString()}
+              {t('carrito.total')}: {formatoPesos(pedido.montoProductos)}
             </Text>
             {pedido.metodoPago === 'mercadopago' && pedido.initPoint ? (
               <Pressable
@@ -199,7 +200,7 @@ export default function CarritoScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: colors.text, fontWeight: '600' }}>{item.producto.nombre}</Text>
                     <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                      ${item.producto.precio.toLocaleString()} x {item.cantidad} = ${item.subtotal.toLocaleString()}
+                      {formatoPesos(item.producto.precio)} x {item.cantidad} = {formatoPesos(item.subtotal)}
                     </Text>
                     <View style={styles.stepperRow}>
                       <Pressable
@@ -225,7 +226,7 @@ export default function CarritoScreen() {
                 </View>
               ))}
               <Text style={{ color: colors.text, fontWeight: '700', textAlign: 'right', marginTop: 8 }}>
-                {t('carrito.subtotal')}: ${grupo.subtotal.toLocaleString()}
+                {t('carrito.subtotal')}: {formatoPesos(grupo.subtotal)}
               </Text>
             </View>
           ))}
@@ -233,7 +234,7 @@ export default function CarritoScreen() {
           {!buscando ? (
             <>
               <Text style={[styles.totalText, { color: colors.text }]}>
-                {t('carrito.total')}: ${carrito.total.toLocaleString()}
+                {t('carrito.total')}: {formatoPesos(carrito.total)}
               </Text>
 
               <Pressable style={[styles.button, { backgroundColor: colors.primary }]} onPress={onComprar} disabled={comprando}>

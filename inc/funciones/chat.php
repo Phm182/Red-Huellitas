@@ -367,3 +367,38 @@ function rh_chat_mensaje_de_historia(mysqli $conn, int $emisorId, array $histori
         error_log('rh_chat_mensaje_de_historia: ' . $e->getMessage());
     }
 }
+
+/**
+ * ¿$destino ya rechazó una solicitud de $emisor? Deja de contar si después
+ * empieza a seguirlo o hay un pedido entre los dos. Si el que rechazó escribe
+ * primero, su rechazo se da por levantado.
+ */
+function rh_chat_fue_rechazado(mysqli $conn, int $emisor, int $destino): bool
+{
+    $stmt = $conn->prepare('DELETE FROM ChatRechazo WHERE UserIdRechaza = ? AND UserIdEmisor = ?');
+    $stmt->bind_param('ii', $emisor, $destino);
+    $stmt->execute();
+    $stmt->close();
+
+    $stmt = $conn->prepare('SELECT 1 FROM ChatRechazo WHERE UserIdRechaza = ? AND UserIdEmisor = ?');
+    $stmt->bind_param('ii', $destino, $emisor);
+    $stmt->execute();
+    $hay = (bool) $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$hay) {
+        return false;
+    }
+
+    // Que el rechazado lo siga no alcanza (seguir una cuenta pública es
+    // automático): tiene que haber un gesto del que rechazó, o un pedido.
+    $stmt = $conn->prepare(
+        'SELECT 1 FROM Seguimiento WHERE UserIdSeguidor = ? AND UserIdSeguido = ?
+         UNION SELECT 1 FROM Pedido
+          WHERE (CompradorUserId = ? AND VendedorUserId = ?) OR (CompradorUserId = ? AND VendedorUserId = ?) LIMIT 1'
+    );
+    $stmt->bind_param('iiiiii', $destino, $emisor, $emisor, $destino, $destino, $emisor);
+    $stmt->execute();
+    $vinculo = (bool) $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return !$vinculo;
+}

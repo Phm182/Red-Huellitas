@@ -13,6 +13,7 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/juegos.php';
+require_once __DIR__ . '/../../funciones/bloqueo.php';
 
 $userId = rh_require_auth($conn);
 
@@ -47,6 +48,7 @@ $sql = "
 $tipos = 'iisii';
 $params = [$userId, $userId, $codigo, $userId, $userId];
 
+$sql .= rh_sql_sin_bloqueados('u.UserId', $userId);
 if ($busqueda !== '') {
     $sql .= ' AND (u.NombreCompleto LIKE ? OR u.Username LIKE ?)';
     $like = '%' . $busqueda . '%';

@@ -9,6 +9,7 @@ import { Producto } from '../../../src/types';
 import { centeredContent } from '../../../src/theme/layout';
 import { useTheme } from '../../../src/theme/ThemeProvider';
 import { rhMediaUrl } from '../../../src/utils/media';
+import { formatoPesos } from '../../../src/utils/precio';
 
 export default function ProductosFavoritosScreen() {
   const { t } = useTranslation();
@@ -56,7 +57,7 @@ export default function ProductosFavoritosScreen() {
           )}
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>{item.nombre}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 12 }}>${item.precio.toLocaleString()}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 12 }}>{formatoPesos(item.precio)}</Text>
           </View>
           <Text style={{ fontSize: 18 }}>❤️</Text>
         </Pressable>

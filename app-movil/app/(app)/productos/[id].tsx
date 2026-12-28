@@ -15,6 +15,7 @@ import { centeredContent } from '../../../src/theme/layout';
 import { useTheme } from '../../../src/theme/ThemeProvider';
 import { rhMediaUrl } from '../../../src/utils/media';
 import { SkeletonList } from '../../../src/components/ui/Skeleton';
+import { formatoPesos } from '../../../src/utils/precio';
 
 export default function ProductoDetalleScreen() {
   const { t } = useTranslation();
@@ -116,7 +117,7 @@ export default function ProductoDetalleScreen() {
 
       <Text style={{ color: colors.text, fontWeight: '700', fontSize: 20, marginBottom: 4 }}>{producto.nombre}</Text>
       <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 22, marginBottom: 8 }}>
-        ${producto.precio.toLocaleString()}
+        {formatoPesos(producto.precio)}
       </Text>
       {especieLabel ? <Text style={{ color: colors.textMuted, marginBottom: 4 }}>{especieLabel}</Text> : null}
       <Text style={{ color: colors.textMuted, marginBottom: 4 }}>{producto.zonaDescripcion}</Text>

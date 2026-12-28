@@ -246,5 +246,9 @@ function rh_moderacion_resumen(mysqli $conn): array
         'verificacionesPendientes' => $contar('UsuarioVerificacion'),
         'denunciasPendientes' => $contar('Denuncia'),
         'reportesPendientes' => $contar('ReporteSolicitud'),
+        'tutelasPendientes' => (int) $conn->query("SELECT COUNT(*) FROM Tutela WHERE Estado = 'en_revision'")->fetch_row()[0],
+        'pagosManualesPendientes' => (int) $conn->query(
+            "SELECT COUNT(*) FROM SuscripcionSolicitudManual WHERE Estado = 'pendiente'"
+        )->fetch_row()[0],
     ];
 }

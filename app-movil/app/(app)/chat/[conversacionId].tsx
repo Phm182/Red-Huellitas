@@ -430,7 +430,7 @@ export default function ConversacionScreen() {
               <Text style={[type.caption, { color: colors.danger, textAlign: 'center', paddingTop: 6 }]}>{errorEnvio}</Text>
             ) : null}
             <View style={[styles.barra, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-              <Pressable onPress={() => enviar('zumbido')} style={styles.zumbidoBtn} hitSlop={6}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.zumbido')} onPress={() => enviar('zumbido')} style={styles.zumbidoBtn} hitSlop={6}>
                 <Ionicons name="flash" size={20} color={colors.accent} />
               </Pressable>
               <Pressable
@@ -455,7 +455,7 @@ export default function ConversacionScreen() {
                 multiline
                 onSubmitEditing={() => enviar()}
               />
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityLabel={t('common.send')}
                 onPress={() => enviar()}
                 disabled={!texto.trim() || enviando}
                 style={[styles.enviar, { backgroundColor: colors.primary }, (!texto.trim() || enviando) && { opacity: 0.4 }]}

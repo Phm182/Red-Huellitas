@@ -100,7 +100,7 @@ export function CrearMultiplayerModal({ visible, onClose }: { visible: boolean; 
           ) : (
             <>
               <View style={styles.headerPaso}>
-                <Pressable onPress={() => setTipo(null)} hitSlop={10} style={styles.volver}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.anterior')} onPress={() => setTipo(null)} hitSlop={10} style={styles.volver}>
                   <Ionicons name="chevron-back" size={20} color={colors.text} />
                 </Pressable>
                 <Text style={[styles.titulo, { color: colors.text, marginBottom: 0 }]}>

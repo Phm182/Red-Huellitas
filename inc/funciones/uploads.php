@@ -12,6 +12,13 @@
  * de carnet_ver.php, nunca con una URL directa — misma filosofía que Fase 1).
  */
 
+// Este archivo usa rh_extension_para_mime() y los endpoints que suben imágenes
+// llaman a rh_validar_imagen_subida(): ambas viven en validacion.php. Se incluye
+// acá para que ningún endpoint dependa de acordarse de requerirlo aparte (por
+// olvidarlo, subir avatar de equipo, banner de mascota o fotos nuevas al editar
+// una adopción terminaban en un fatal "undefined function").
+require_once __DIR__ . '/validacion.php';
+
 /**
  * Crea un directorio de storage con permisos usables en hosting compartido.
  * 0750 a veces falla en Hostinger/cPanel; 0755 es el estándar de uploads.
