@@ -43,6 +43,27 @@ function rh_society_nivel(int $xp): int
     return $nivel;
 }
 
+/** Nivel de la casa más avanzada entre las mascotas de una persona. Null si ninguna se mudó. */
+function rh_society_nivel_mayor(mysqli $conn, int $userId): ?int
+{
+    try {
+        $stmt = $conn->prepare(
+            "SELECT MAX(SocietyCasa.Nivel) AS Nivel FROM SocietyCasa
+               JOIN Mascota ON Mascota.MascotaId = SocietyCasa.MascotaId
+              WHERE Mascota.UserId = ? AND Mascota.Estado = 'A'"
+        );
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $fila = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+    } catch (mysqli_sql_exception $e) {
+        // Sin la migración 081 HuePlay tiene que abrir igual.
+        return null;
+    }
+
+    return $fila['Nivel'] === null ? null : (int) $fila['Nivel'];
+}
+
 /**
  * Lee la partida que manda el juego y deja solo números, sí/no y textos sin
  * símbolos. Devuelve null si no es una partida.

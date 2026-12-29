@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../funciones/bd.php';
 require_once __DIR__ . '/../../funciones/respuesta.php';
 require_once __DIR__ . '/../../funciones/auth.php';
 require_once __DIR__ . '/../../funciones/juegos.php';
+require_once __DIR__ . '/../../funciones/society.php';
 
 $userId = rh_require_auth($conn);
 
@@ -36,6 +37,13 @@ foreach (array_keys(RH_JUEGOS) as $codigo) {
     $records[$codigo] = rh_juego_record($conn, $userId, $codigo);
     $porJuego[$codigo] = rh_juego_progreso_juego(rh_juego_puntos_de($conn, $userId, $codigo));
     $modosPorJuego[$codigo] = rh_juego_modo_cliente($codigo);
+}
+// HueSociety no suma puntos de HuePlay: su nivel es el de la casa más avanzada.
+$nivelCasa = rh_society_nivel_mayor($conn, $userId);
+if ($nivelCasa === null) {
+    unset($porJuego['huesociety']);
+} else {
+    $porJuego['huesociety']['nivel'] = $nivelCasa;
 }
 
 // Top 10 global. Se lee de `UsuarioJuegoPerfil` y no de un GROUP BY sobre
