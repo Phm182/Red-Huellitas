@@ -241,6 +241,14 @@ const JUEGOS: JuegoDef[] = [
     color: '#E8A54C',
     ruta: '/(app)/juego/mascotas',
   },
+  {
+    id: 'huesociety',
+    titulo: 'HueSociety',
+    bajada: 'Armale la casa a tu mascota, vestila y visitá a las de la gente que seguís.',
+    icono: 'home-heart',
+    color: '#1F7A6F',
+    ruta: '/(app)/juego/society',
+  },
 ];
 
 export default function HuePlayScreen() {

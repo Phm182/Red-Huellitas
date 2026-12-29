@@ -984,7 +984,7 @@ export interface MpVendedorEstado {
 }
 
 export type JuegoAnimo = 'feliz' | 'bien' | 'aburrido' | 'decaido';
-export type JuegoAccion = 'alimentar' | 'jugar' | 'banar' | 'dormir';
+export type JuegoAccion = 'alimentar' | 'tomar' | 'jugar' | 'banar' | 'dormir' | 'acariciar';
 
 export interface JuegoStats {
   hambre: number;
@@ -1002,6 +1002,11 @@ export interface MascotaJuego {
   especie: Especie;
   /** Raza escrita por el usuario; define el pelaje del dibujo. */
   raza: string | null;
+  cachorro: boolean;
+  /** Cómo se ve en el juego 3D; null si el usuario todavía no lo confirmó. */
+  apariencia: JuegoApariencia | null;
+  lugar: string | null;
+  segundosSinCuidados: number;
   avatarPath: string | null;
   avatarEsGenerado: boolean;
   stats: JuegoStats;
@@ -1026,10 +1031,35 @@ export interface JuegoAvatarEstado {
 }
 
 /** Fila del selector: no incluye cooldowns porque todavía no se entró a jugar. */
+/** Tipo de animal, raza, color, edad y collar (ver huegotchi3d/juego/catalogo.js). */
+export interface JuegoApariencia {
+  t: string;
+  r: string;
+  c: string;
+  e: 'cachorro' | 'adulto';
+  k: string | null;
+}
+
+/** Mascota de otra persona que puede venir de visita en HueGotchi. */
+export interface MascotaVisita {
+  mascotaId: number;
+  nombre: string;
+  especie: Especie;
+  raza: string | null;
+  cachorro: boolean;
+  apariencia: JuegoApariencia | null;
+  /** "@usuario", o el nombre si no eligió usuario. */
+  duenio: string;
+}
+
 export interface MascotaJuegoResumen {
   mascotaId: number;
   nombre: string;
   especie: Especie;
+  raza: string | null;
+  cachorro: boolean;
+  apariencia: JuegoApariencia | null;
+  lugar: string | null;
   avatarPath: string | null;
   stats: JuegoStats;
   animo: JuegoAnimo;

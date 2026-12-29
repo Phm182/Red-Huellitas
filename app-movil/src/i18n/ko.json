@@ -209,7 +209,8 @@
     "yes": "예",
     "no": "아니요",
     "close": "닫기",
-    "seeAll": "전체 보기"
+    "seeAll": "전체 보기",
+    "back": "뒤로"
   },
   "auth": {
     "googleFinishing": "Google 로그인을 완료하는 중…",
@@ -951,6 +952,7 @@
     "desconectarConfirmBody": "다시 연결하기 전까지 이 계정으로 판매 대금을 받을 수 없습니다."
   },
   "juego": {
+    "society": "HueSociety",
     "riveLoading": "Rive 장면을 불러오는 중…",
     "riveMissing": "이 종의 .riv 파일이 없습니다. assets/juego/rive/에 넣어 주세요 (docs/RIVE_INPUTS.md 참고).",
     "cambiarMascota": "반려동물 변경",
@@ -1072,7 +1074,8 @@
       "bajada": "반려동물과 함께할 게임을 골라보세요.",
       "proximamente": "출시 예정",
       "pronto": "곧"
-    }
+    },
+    "sinConexion": "게임을 열지 못했어요. 연결을 확인하고 다시 시도해 주세요."
   },
   "setup": {
     "title": "Red Huellitas에 오신 것을 환영합니다",

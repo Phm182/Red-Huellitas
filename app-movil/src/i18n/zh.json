@@ -209,7 +209,8 @@
     "yes": "是",
     "no": "否",
     "close": "关闭",
-    "seeAll": "查看全部"
+    "seeAll": "查看全部",
+    "back": "返回"
   },
   "auth": {
     "googleFinishing": "正在完成Google登录…",
@@ -951,6 +952,7 @@
     "desconectarConfirmBody": "在重新连接之前，将无法用该账户收款。"
   },
   "juego": {
+    "society": "HueSociety",
     "riveLoading": "正在加载Rive场景…",
     "riveMissing": "缺少该物种的.riv文件。请放入 assets/juego/rive/（参见 docs/RIVE_INPUTS.md）。",
     "cambiarMascota": "更换宠物",
@@ -1072,7 +1074,8 @@
       "bajada": "选择一个游戏和你的宠物一起玩。",
       "proximamente": "即将推出",
       "pronto": "敬请期待"
-    }
+    },
+    "sinConexion": "无法打开游戏。请检查网络连接后重试。"
   },
   "setup": {
     "title": "欢迎来到Red Huellitas",

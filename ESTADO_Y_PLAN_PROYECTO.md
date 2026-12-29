@@ -887,6 +887,26 @@ en estado `unauthorized`: hace falta tocar "Permitir" en la pantalla del
 propio celular, algo que no se puede hacer por USB/adb. Queda pendiente
 para cuando el usuario esté para destrabarlo.
 
+## 4undecies. HueGotchi en 3D de verdad (2026-12-28)
+
+Reemplaza a los animales dibujados en 2D de la sección anterior: ese motor
+(`src/juego/huegotchi/`, `ProceduralPet.tsx`, `MascotaAnimada.tsx`) se borró.
+
+- **Dónde vive**: el juego es una página propia en `/huegotchi/` (three.js) que la app
+  muestra a pantalla completa, en un WebView en el teléfono y en un iframe en la web
+  (`src/juego/huegotchi3d/`). Cambiarlo no necesita un APK nuevo, salvo que cambie el puente.
+- **Fuentes y cómo se arma**: `app-movil/huegotchi3d/` (ver su `LEEME.md`).
+  `/huegotchi/` se genera con `node app-movil/huegotchi3d/armar.mjs`: no editarlo a mano.
+- **Qué guarda el servidor**: `MascotaJuego.Apariencia` (tipo, raza, color, edad y collar) y
+  `MascotaJuego.Lugar` (migración 080), por `ajax/juego/apariencia.php`. Con `Apariencia` en
+  NULL el juego la adivina por la ficha de la mascota y le pregunta al dueño si es así.
+- **Visitas**: `ajax/juego/amigos.php` devuelve las mascotas de la gente que seguís, sin los
+  bloqueados. Son sólo para mirar: la visita no cambia nada de la mascota ajena.
+- **Reglas**: las que valen son las de `inc/funciones/juego.php`; `estado.js` tiene una copia
+  para mostrar las barras entre una respuesta y otra. Sigue sin enfermarse ni morir.
+
+---
+
 ## 5. Convenciones técnicas a mantener
 
 - **`sql/000_todo_schema.sql` es generado**: tras tocar `sql/`, correr
@@ -1010,3 +1030,41 @@ manejar):
 `eas.json` ya quedó preparado: `submit.production.android` apunta al track
 `internal` con `releaseStatus: draft`, listo para cuando se cargue la
 service account key.
+
+## 4duodecies. HueSociety (2026-12-28, adentro de la app desde el 2026-12-29)
+
+Juego aparte de HueGotchi, con los mismos animales: cada mascota tiene su casa (living, cuarto,
+cocina y jardín), se la decora y se la viste, y se visita a los vecinos en la villa. Está en HuePlay.
+El código y cómo cambiarlo: `app-movil/huesociety/LEEME.md`.
+
+**Cómo está armado**
+- El juego es la carpeta `/huesociety/` del sitio (usa los animales y sonidos de `/huegotchi/`) y la
+  app lo abre con el mismo marco que HueGotchi (`src/juego/marco3d/`). Cambiarlo no pide APK nuevo.
+- `sql/081_huesociety.sql`: `SocietyCasa` (la partida de cada mascota, con versión para que un
+  teléfono no pise a otro) y `SocietyVisita` (quién pasó, qué hicieron y qué regalo dejó).
+- `inc/ajax/society/`: `mascotas`, `casa`, `guardar`, `apariencia` (la misma de HueGotchi), `vecinos`,
+  `visitar`, `juntos` y `regalar`. Pide cuenta verificada, como HueGotchi.
+- En la villa aparecen primero las mascotas de la gente que seguís (y las otras propias), con su casa y
+  su ropa de verdad; donde no alcanzan, los seis vecinos inventados. La amistad entre dos mascotas es
+  una sola: suma en cualquiera de los dos juegos. Un bloqueo corta las visitas en los dos sentidos.
+
+**Qué trae**
+- **13 disfraces de cuerpo entero** (superhéroe, karateca, ninja, pirata, dinosaurio, vampiro, mago,
+  robot, caballero, estrella de rock, astronauta, samurái y magia estelar), con 3 colores y una acción
+  propia cada uno. Son diseños nuestros: **no usar personajes de películas o animés**, son de sus dueños
+  y en las tiendas de apps bajan la aplicación por eso. Se prueban gratis; salen de 1.200 a 10.000
+  huesitos y piden de nivel 3 a 16.
+- **17 trucos** para enseñarle, que mejoran con la práctica (1 a 3 estrellas).
+- **Con los vecinos**: cantar a dúo, salto de rana, ronda, guerra de almohadas, contarse un secreto,
+  foto juntos y pedirle que muestre lo suyo. Luna, Simón y Pipo están disfrazados.
+- **Obras**: agrandar cada ambiente (3 veces) y sumar patio, sala de juegos, altillo y terraza. Es lo
+  más caro del juego (2.500 a 22.000 huesitos, nivel 5 a 17). La casa de la villa cambia con las obras.
+- Botón de música a la vista en todas las pantallas, y foto con marco para guardar.
+- Ajustes tiene un "Modo prueba" (100.000 huesitos y nivel 20) que sale **solo en localhost y en
+  redhuellitas.bitflow.com.ar** (`rh_society_modo_prueba()`): en el dominio definitivo no aparece.
+
+**Falta**
+- Que las compras y los premios los decida el servidor y no el teléfono. Hoy alguien que sepa puede
+  regalarse huesitos: no valen plata ni sirven fuera del juego, pero si algún día se venden hay que
+  hacerlo antes.
+- Los textos en los otros idiomas: por ahora está solo en español.

@@ -209,7 +209,8 @@
     "yes": "はい",
     "no": "いいえ",
     "close": "閉じる",
-    "seeAll": "すべて見る"
+    "seeAll": "すべて見る",
+    "back": "戻る"
   },
   "auth": {
     "googleFinishing": "Googleログインを完了しています…",
@@ -951,6 +952,7 @@
     "desconectarConfirmBody": "再連携するまで、このアカウントでの売上受け取りができなくなります。"
   },
   "juego": {
+    "society": "HueSociety",
     "riveLoading": "Riveシーンを読み込み中…",
     "riveMissing": "この種類の.rivファイルがありません。assets/juego/rive/ に配置してください（docs/RIVE_INPUTS.md 参照）。",
     "cambiarMascota": "ペットを変更",
@@ -1072,7 +1074,8 @@
       "bajada": "ペットと遊ぶゲームを選んでください。",
       "proximamente": "近日公開",
       "pronto": "近日"
-    }
+    },
+    "sinConexion": "ゲームを開けませんでした。接続を確認して、もう一度お試しください。"
   },
   "setup": {
     "title": "Red Huellitasへようこそ",

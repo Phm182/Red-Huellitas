@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:linear-gradient(#cfe6ea,#f6ead6)}canvas{width:100vw;height:100vh;display:block;touch-action:none}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<script type="module">import {crearEscena} from './escena.js'; import {CATA} from './catalogo_m.js'; import {vestir} from './ropa.js'; import * as T from 'three'; window.T=T; window.vestir=vestir; window.E=crearEscena(document.getElementById('c')); window.CATA=CATA; window.listo=1;</script>

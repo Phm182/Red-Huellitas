@@ -21,10 +21,12 @@ $stmt = $conn->prepare(
     "SELECT Mascota.*,
             MascotaJuego.Hambre, MascotaJuego.Felicidad, MascotaJuego.Energia, MascotaJuego.Higiene,
             MascotaJuego.StatsActualizadoEn, MascotaJuego.Nivel, MascotaJuego.RachaDias,
-            MascotaJuego.AvatarPath,
+            MascotaJuego.AvatarPath, MascotaJuego.Apariencia, MascotaJuego.Lugar,
+            COALESCE(RazaCatalogo.Nombre, Mascota.RazaTexto) AS RazaNombre,
             TIMESTAMPDIFF(SECOND, MascotaJuego.StatsActualizadoEn, NOW()) AS SegundosDesdeStats
      FROM Mascota
      LEFT JOIN MascotaJuego ON MascotaJuego.MascotaId = Mascota.MascotaId
+     LEFT JOIN RazaCatalogo ON RazaCatalogo.RazaId = Mascota.RazaId
      WHERE Mascota.UserId = ? AND Mascota.Estado = 'A'
      ORDER BY Mascota.MascotaId DESC"
 );
@@ -56,6 +58,10 @@ while ($row = $result->fetch_assoc()) {
         'mascotaId' => (int) $row['MascotaId'],
         'nombre' => $row['Nombre'],
         'especie' => $row['Especie'],
+        'raza' => $row['RazaNombre'],
+        'cachorro' => rh_juego_es_cachorro($row),
+        'apariencia' => rh_juego_apariencia_guardada($row['Apariencia']),
+        'lugar' => $row['Lugar'],
         'avatarPath' => $avatarPath,
         'stats' => $stats,
         'animo' => rh_juego_animo($stats),

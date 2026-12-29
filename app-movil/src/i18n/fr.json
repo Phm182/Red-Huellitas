@@ -209,7 +209,8 @@
     "yes": "Oui",
     "no": "Non",
     "close": "Fermer",
-    "seeAll": "Tout voir"
+    "seeAll": "Tout voir",
+    "back": "Retour"
   },
   "auth": {
     "googleFinishing": "Finalisation de la connexion avec Google…",
@@ -952,6 +953,7 @@
     "desconectarConfirmBody": "Vous ne recevrez plus les paiements avec ce compte tant que vous ne le reconnecterez pas."
   },
   "juego": {
+    "society": "HueSociety",
     "riveLoading": "Chargement du décor Rive…",
     "riveMissing": "Le fichier .riv de cette espèce est manquant. Placez-le dans assets/juego/rive/ (voir docs/RIVE_INPUTS.md).",
     "cambiarMascota": "Changer d'animal",
@@ -1075,7 +1077,8 @@
       "bajada": "Choisissez un jeu pour jouer avec vos animaux.",
       "proximamente": "Bientôt",
       "pronto": "Bientôt"
-    }
+    },
+    "sinConexion": "Impossible d'ouvrir le jeu. Vérifie ta connexion et réessaie."
   },
   "setup": {
     "title": "Bienvenue sur Red Huellitas",

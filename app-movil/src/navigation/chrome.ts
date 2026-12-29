@@ -27,9 +27,11 @@ export type Chrome = {
 /** Alto aproximado de una barra de escribir, para correr el dock por encima. */
 export const APP_COMPOSER_HEIGHT = 62;
 
-/** Rutas inmersivas: la Huellita a pantalla completa se come todo el chrome. */
+/** Rutas inmersivas: la Huellita, HueGotchi y HueSociety a pantalla completa se comen todo el chrome. */
 function esInmersiva(pathname: string): boolean {
   if (pathname.includes('/historias/nueva') || pathname.includes('/historias/ver')) return true;
+  // Los juegos 3D ocupan toda la pantalla y traen sus propios botones.
+  if (/\/juego\/[^/]+\/?$/.test(pathname)) return true;
   // Ruta vieja historias/[userId] (sin /ver/)
   return (
     /\/historias\/[^/]+$/.test(pathname.replace(/\/$/, '')) && !pathname.includes('/historias/nueva')

@@ -187,6 +187,7 @@
     "save": "Save",
     "loading": "Loading...",
     "error": "Something went wrong",
+    "back": "Back",
     "retry": "Retry",
     "send": "Send",
     "changesSaved": "Changes saved",
@@ -960,6 +961,8 @@
     "noSePudoDesconectar": "Could not disconnect the Mercado Pago account."
   },
   "juego": {
+    "society": "HueSociety",
+    "sinConexion": "Couldn't open the game. Check your connection and try again.",
     "titulo": "HueGotchi",
     "sinMascotas": "Add a pet first so you can care for it here.",
     "sinEmpezar": "You haven't cared for them yet",

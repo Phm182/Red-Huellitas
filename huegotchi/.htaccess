@@ -1,0 +1,15 @@
+# Juego HueGotchi en 3D. Lo arma app-movil/huegotchi3d/armar.mjs: los datos y el código
+# llevan su versión en la dirección, así que se pueden guardar para siempre; el index no.
+<IfModule mod_mime.c>
+    AddType text/javascript .js
+    AddType audio/mpeg .mp3
+    AddType image/webp .webp
+</IfModule>
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE application/json text/javascript text/css text/html
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.(json|webp|mp3|js|css)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

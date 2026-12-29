@@ -20,10 +20,12 @@ Después importá `sql/079_trivia_jugada.sql` (HueTrivia) y `sql/078_scrabble_en
 php inc/cli/importar_diccionario_scrabble.php
 ```
 
+Por último, `sql/080_huegotchi_3d.sql` (HueGotchi en 3D) y `sql/081_huesociety.sql` (HueSociety). Las dos se pueden repetir sin problema.
+
 ## 3. Subir el código
 El servidor de preproducción baja solo cada push a `main` (tiene git). Por eso, si el cambio trae una migración, corré primero el paso 2 y recién después hacé el push.
 
-En un hosting nuevo hay que configurar lo mismo en Hostinger → Git, o copiar los archivos a mano: `inc/`, `sql/`, `vendor/`, `_expo/`, `assets/`, `index.html`, `favicon.ico`, `metadata.json`, `maplibre-gl-*.mjs`, `.htaccess` y `uploads/.htaccess`.
+En un hosting nuevo hay que configurar lo mismo en Hostinger → Git, o copiar los archivos a mano: `inc/`, `sql/`, `vendor/`, `_expo/`, `assets/`, `huegotchi/`, `huesociety/`, `index.html`, `favicon.ico`, `metadata.json`, `maplibre-gl-*.mjs`, `.htaccess` y `uploads/.htaccess`.
 
 - **Nunca** se pisan los `*.local.php`, `bd.php` ni lo que haya en `uploads/` e `inc/storage/`.
 - El hosting guarda PHP compilado en disco: si un archivo parece no cambiar, hay que borrarlo y volver a crearlo.
@@ -50,9 +52,10 @@ php inc/cli/pedidos_vencidos.php
 3. Entrás con tu cuenta y seguís con la sesión abierta.
 4. Publicás algo con foto, mandás un mensaje, bloqueás y desbloqueás a alguien.
 5. En Configuración → Panel de moderación aparecen Vínculos familiares y Pagos por transferencia.
+6. En HuePlay abren HueGotchi y HueSociety. En el dominio definitivo, Ajustes de HueSociety **no** tiene que mostrar "Activar modo prueba".
 
 ## 7. App de Android
-La app instalada no se actualiza sola: hay que compilar otra. Ya quedó en `versionCode` 14.
+La app instalada no se actualiza sola: hay que compilar otra. Ya quedó en `versionCode` 16.
 
 ```
 cd app-movil

@@ -94,7 +94,10 @@ const RH_JUEGOS = [
     'huecolumns' => ['modo' => 'puntaje', 'maxPuntos' => 999999, 'minSegundos' => 15, 'maxPorSegundo' => 1000],
     // HueGotchi no se juega por partidas: suma de a poco con cada acción de
     // cuidado. No se puede retar, y el puntaje lo pone el servidor.
-    'huegotchi' => ['modo' => 'cuidado', 'maxPuntos' => 100, 'minSegundos' => 0],
+    'huegotchi' => ['modo' => 'cuidado'],
+    // HueSociety: la casa de la mascota. Tiene su propio nivel (ver society.php)
+    // y no suma puntos de HuePlay; está acá para poder marcarlo como favorito.
+    'huesociety' => ['modo' => 'cuidado'],
 ];
 
 /**
@@ -234,7 +237,7 @@ function rh_juego_modo_cliente(string $codigo): string
         return 'multiplayer'; // hasta 4, arranca con mínimo 2 aceptados: nunca solo.
     }
     if ($modo === 'cuidado') {
-        return 'solo'; // HueGotchi: no se reta a nadie.
+        return 'solo'; // HueGotchi y HueSociety: no se reta a nadie.
     }
     if ($modo === 'turnos') {
         return rh_juego_ia_disponible($codigo) ? 'ambos' : 'multiplayer';
@@ -417,8 +420,9 @@ function rh_juego_puntaje_valido(string $codigo, int $puntos, ?int $duracion): ?
     if (!$def) {
         return null;
     }
-    // Los juegos por turnos y de sala no tienen puntaje suelto (no definen
-    // maxPuntos/minSegundos): no se puede "guardar una partida" de ajedrez.
+    // Los juegos por turnos, de sala y de cuidado no tienen puntaje suelto (no
+    // definen maxPuntos/minSegundos): no se puede "guardar una partida" de
+    // ajedrez, ni sumar puntos de HueGotchi sin haber cuidado a la mascota.
     if (!isset($def['maxPuntos'], $def['minSegundos'])) {
         return null;
     }

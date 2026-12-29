@@ -1,113 +1,66 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { juegoApi } from '../../../src/api/juegoApi';
-import { MascotaAvatar } from '../../../src/components/MascotaAvatar';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '../../../src/components/ui/EmptyState';
-import { SkeletonList } from '../../../src/components/ui/Skeleton';
-import { MascotaJuegoResumen } from '../../../src/types';
-import { centeredContent } from '../../../src/theme/layout';
+import { HueGotchi3D } from '../../../src/juego/huegotchi3d/HueGotchi3D';
 import { useTheme } from '../../../src/theme/ThemeProvider';
+import type { ApiResponse, MascotaJuegoResumen } from '../../../src/types';
 
+type SinJuego = 'sin-mascotas' | { error: string; verificar: boolean };
+
+/** Entrada a HueGotchi: el juego muestra las mascotas propias y se elige una. */
 export default function HueGotchiMascotasScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [sinJuego, setSinJuego] = useState<SinJuego | null>(null);
 
-  const [mascotas, setMascotas] = useState<MascotaJuegoResumen[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [mensaje, setMensaje] = useState<string | null>(null);
+  // Al volver de cargar una mascota o de verificar la cuenta se prueba de nuevo.
+  useFocusEffect(useCallback(() => setSinJuego(null), []));
 
-  useFocusEffect(
-    useCallback(() => {
-      let activo = true;
-      setLoading(true);
-      juegoApi.misMascotas().then((res) => {
-        if (!activo) return;
-        if (res.success && res.data) {
-          const lista = res.data.mascotas;
-          // Con una sola mascota el selector no aporta nada: se entra directo.
-          if (lista.length === 1) {
-            router.replace({ pathname: '/(app)/juego/[mascotaId]', params: { mascotaId: lista[0].mascotaId } });
-            return;
-          }
-          setMascotas(lista);
-        } else {
-          setMensaje(res.message);
-        }
-        setLoading(false);
-      });
-      return () => {
-        activo = false;
-      };
-    }, [])
-  );
+  const onLista = useCallback((res: ApiResponse<{ mascotas: MascotaJuegoResumen[] }>) => {
+    if (!res.success || !res.data) setSinJuego({ error: res.message, verificar: res.status === 403 });
+    else if (!res.data.mascotas.length) setSinJuego('sin-mascotas');
+  }, []);
 
-  if (loading) {
-    return <SkeletonList />;
-  }
+  if (!sinJuego) return <HueGotchi3D onLista={onLista} />;
 
+  // Esta pantalla no lleva la barra de la app: el volver va acá.
   return (
-    <FlatList
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.lista, centeredContent, mascotas.length === 0 && styles.listaEmpty]}
-      data={mascotas}
-      keyExtractor={(m) => String(m.mascotaId)}
-      ListEmptyComponent={
-        // Un estado vacío sin salida es una pared: si HuePlay necesita una
-        // mascota o la cuenta verificada, el botón tiene que llevar ahí mismo.
-        mensaje ? (
-          <EmptyState
-            icon="shield-checkmark-outline"
-            titulo={mensaje}
-            accionLabel={t('feed.goToVerification')}
-            onAccion={() => router.push('/(app)/ajustes/verificacion-estado')}
-          />
-        ) : (
-          <EmptyState
-            icon="game-controller-outline"
-            titulo={t('juego.sinMascotas')}
-            accionLabel={t('mascotas.addPet')}
-            onAccion={() => router.push('/(app)/mascotas/nueva')}
-          />
-        )
-      }
-      renderItem={({ item }) => (
-        <Pressable
-          style={[styles.tarjeta, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          onPress={() => router.push({ pathname: '/(app)/juego/[mascotaId]', params: { mascotaId: item.mascotaId } })}
-        >
-          <MascotaAvatar
-            avatarPath={item.avatarPath}
-            animo={item.animo}
-            especie={item.especie}
-            tamano={64}
-          />
-          <View style={{ flex: 1, marginLeft: 14 }}>
-            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>{item.nombre}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t(`juego.animo.${item.animo}`)}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
-              {item.empezado
-                ? `${t('juego.nivel', { nivel: item.nivel })}${item.rachaDias > 0 ? ` · 🔥 ${item.rachaDias}` : ''}`
-                : t('juego.sinEmpezar')}
-            </Text>
-          </View>
-        </Pressable>
+    <View style={[styles.pantalla, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.volver}>
+        <Ionicons name="chevron-back" size={26} color={colors.text} />
+      </Pressable>
+      {sinJuego === 'sin-mascotas' ? (
+        <EmptyState
+          icon="game-controller-outline"
+          titulo={t('juego.sinMascotas')}
+          accionLabel={t('mascotas.addPet')}
+          onAccion={() => router.push('/(app)/mascotas/nueva')}
+        />
+      ) : sinJuego.verificar ? (
+        <EmptyState
+          icon="shield-checkmark-outline"
+          titulo={sinJuego.error}
+          accionLabel={t('feed.goToVerification')}
+          onAccion={() => router.push('/(app)/ajustes/verificacion-estado')}
+        />
+      ) : (
+        <EmptyState
+          icon="cloud-offline-outline"
+          titulo={sinJuego.error}
+          accionLabel={t('common.retry')}
+          onAccion={() => setSinJuego(null)}
+        />
       )}
-    />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  centrado: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  lista: { padding: 16 },
-  listaEmpty: { flexGrow: 1 },
-  tarjeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-  },
+  pantalla: { flex: 1 },
+  volver: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: 6 },
 });

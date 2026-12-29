@@ -1,0 +1,11 @@
+# Fotos de los lugares para el selector -> demo/minis/lugar_<id>.webp
+import sys,io; sys.path.insert(0,'/home/claude/g3d'); from shot import *; from PIL import Image
+V=dict(living=(1.7,1.25,3.1,-.35,.62,-1.4,50),habitacion=(1.5,1.35,2.9,-.25,.72,-1.6,54),cocina=(1.5,1.45,2.9,-.05,.85,-1.6,56),patio=(1.8,1.35,3.0,-.55,.85,-2.2,54),parque=(1.6,1.0,3.4,-.7,1.15,-3.0,56),plaza=(.7,1.05,3.6,-.15,1.35,-3.4,58))
+ks=sys.argv[1].split(',') if len(sys.argv)>1 else list(V); server('/home/claude/g3d',8160); N='/home/claude/rh/app-movil/node_modules/three/'
+with sync_playwright() as pw:
+    br=nav(pw); g=br.new_page(viewport={'width':640,'height':480}); g.on('pageerror',lambda x:print('ERR',str(x)[:300])); g.route('https://cdn.jsdelivr.net/npm/three@0.185.1/**',lambda ro:ro.fulfill(path=N+ro.request.url.split('three@0.185.1/')[1],content_type='text/javascript')); g.goto('http://127.0.0.1:8160/demo/index.html'); g.wait_for_function('window.juego'); g.evaluate("void juego.entrar(1)"); g.wait_for_function("document.getElementById('inicio').hidden&&juego.mundo.casa",timeout=90000); g.evaluate("juego.mundo.quieto(true);juego.mundo.hora(12)")
+    for k in ks:
+        g.evaluate(f"(async()=>{{const m=juego.mundo; await m.lugar('{k}',await (await fetch('lugares/{k}.json')).json()); m.pasar(.3)}})()"); x,y,z,a,b,c,f=V[k]
+        g.evaluate(f"(()=>{{const m=juego.mundo; m.s.children.forEach(o=>{{if(o!==m.casa.grupo&&!o.isLight) o.visible=false}}); m.cam.clearViewOffset(); m.cam.fov={f}; m.cam.aspect=4/3; m.cam.position.set({x},{y},{z}); m.cam.lookAt({a},{b},{c}); m.cam.updateProjectionMatrix(); m.casa.mirar(m.cam.position,m.cam.position.clone().multiplyScalar(.5)); m.dibujar(); for(const i of['juego','inicio','hoja','carga','aviso']) document.getElementById(i).style.display='none'; document.querySelector('.pregunta')?.remove()}})()"); g.wait_for_timeout(200); im=Image.open(io.BytesIO(g.screenshot())).convert('RGB'); im.save(f'/tmp/lg_{k}.png'); im.resize((320,240),Image.LANCZOS).save(f'/home/claude/g3d/demo/minis/lugar_{k}.webp',quality=82,method=6)
+    br.close()
+I=[Image.open(f'/tmp/lg_{k}.png') for k in ks]; S=Image.new('RGB',(640*3,480*-(-len(I)//3))); [S.paste(a,(i%3*640,i//3*480)) for i,a in enumerate(I)]; S.save('/tmp/lugares.jpg',quality=88)

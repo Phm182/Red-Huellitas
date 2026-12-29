@@ -1,10 +1,17 @@
 import { apiGet, apiPost } from './client';
 import type { HuePlayProgreso } from '../types/hueplay';
-import { JuegoAccion, JuegoAvatarEstado, MascotaJuego, MascotaJuegoResumen } from '../types';
+import { JuegoAccion, JuegoAvatarEstado, MascotaJuego, MascotaJuegoResumen, MascotaVisita } from '../types';
 
 export const juegoApi = {
   misMascotas: () =>
     apiGet<{ mascotas: MascotaJuegoResumen[] }>('ajax/juego/mis_mascotas.php', undefined, true),
+
+  /** Mascotas de la gente que seguís: pueden venir de visita. */
+  amigos: () => apiGet<{ mascotas: MascotaVisita[] }>('ajax/juego/amigos.php', undefined, true),
+
+  /** Dos mascotas hicieron algo juntas: suma amistad. Con tipo 'llegar' sólo consulta. */
+  juntos: (mascotaId: number, otraId: number, tipo: string) =>
+    apiPost<{ puntos: number }>('ajax/juego/juntos.php', { mascotaId, otraId, tipo }, true),
 
   estado: (mascotaId: number) =>
     apiGet<{ juego: MascotaJuego; progresoJuego: HuePlayProgreso }>('ajax/juego/estado.php', { mascotaId }, true),
@@ -21,6 +28,18 @@ export const juegoApi = {
     }>(
       'ajax/juego/accion.php',
       { mascotaId, tipo },
+      true
+    ),
+
+  /** Cómo se ve la mascota en el juego 3D (JSON con raza, color, edad y collar) y en qué lugar está. */
+  apariencia: (mascotaId: number, cambios: { apariencia?: string; lugar?: string }) =>
+    apiPost<{ juego: MascotaJuego }>(
+      'ajax/juego/apariencia.php',
+      {
+        mascotaId,
+        ...(cambios.apariencia ? { apariencia: cambios.apariencia } : {}),
+        ...(cambios.lugar ? { lugar: cambios.lugar } : {}),
+      },
       true
     ),
 

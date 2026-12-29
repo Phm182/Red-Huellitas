@@ -31,6 +31,8 @@ const RH_JUEGO_COOLDOWN_MINUTOS = [
     'jugar' => 60,
     'banar' => 720,
     'dormir' => 480,
+    'tomar' => 60,
+    'acariciar' => 30,
 ];
 
 /**
@@ -43,12 +45,20 @@ const RH_JUEGO_ACCIONES = [
     'jugar'     => ['efectos' => ['felicidad' => 30, 'energia' => -15, 'hambre' => -10], 'xp' => 15, 'columna' => 'UltimoJugar'],
     'banar'     => ['efectos' => ['higiene' => 50, 'felicidad' => -5], 'xp' => 10, 'columna' => 'UltimoBanar'],
     'dormir'    => ['efectos' => ['energia' => 50], 'xp' => 5, 'columna' => 'UltimoDormir'],
+    'tomar'     => ['efectos' => ['energia' => 10, 'hambre' => 5], 'xp' => 5, 'columna' => 'UltimoTomar'],
+    'acariciar' => ['efectos' => ['felicidad' => 10], 'xp' => 3, 'columna' => 'UltimoMimo'],
 ];
 
 /** XP necesaria para pasar de un nivel al siguiente. */
 const RH_JUEGO_XP_POR_NIVEL = 100;
 
 const RH_JUEGO_STATS = ['hambre', 'felicidad', 'energia', 'higiene'];
+
+/** Lugares donde puede estar la mascota (huegotchi/lugares/*.json). */
+const RH_JUEGO_LUGARES = ['living', 'habitacion', 'cocina', 'patio', 'parque', 'plaza'];
+
+/** Collares que se pueden elegir (ver COLLARES en huegotchi/juego.js). */
+const RH_JUEGO_COLLARES = ['coral', 'verde', 'azul', 'amarillo', 'violeta', 'negro'];
 
 /**
  * Campos de tiempo que MySQL calcula junto con la fila.
@@ -261,6 +271,95 @@ function rh_juego_aplicar_accion(mysqli $conn, array $juego, string $tipo): arra
     return ['ok' => true, 'error' => null, 'esperarSegundos' => null, 'subioNivel' => $nivel > $nivelPrevio];
 }
 
+/** Lo que pueden hacer dos mascotas juntas (ver huegotchi3d/juego/duos.js). 'llegar' sólo consulta. */
+const RH_JUEGO_JUNTOS = ['oler', 'perseguir', 'soga', 'pelota', 'mimos', 'choque', 'bailar', 'comer', 'siesta'];
+
+/** Cuántas veces por día suma amistad la misma pareja: alcanza para jugar un buen rato. */
+const RH_JUEGO_AMISTAD_POR_DIA = 12;
+
+/**
+ * Suma un punto de amistad entre dos mascotas y devuelve el total.
+ *
+ * La pareja se guarda siempre con el id más chico primero, así es la misma
+ * amistad la mire quien la mire. Pasado el tope del día sigue devolviendo el
+ * total, pero no suma.
+ */
+function rh_juego_amistad(mysqli $conn, int $unaId, int $otraId, bool $sumar): int
+{
+    $a = min($unaId, $otraId);
+    $b = max($unaId, $otraId);
+
+    if ($sumar) {
+        // El orden importa: MySQL evalúa los SET de izquierda a derecha, y Puntos
+        // necesita saber si el día cambió antes de que Hoy y Dia se actualicen.
+        $tope = RH_JUEGO_AMISTAD_POR_DIA;
+        $stmt = $conn->prepare(
+            'INSERT INTO MascotaAmistad (MascotaIdA, MascotaIdB, Puntos, Hoy, Dia) VALUES (?, ?, 1, 1, CURDATE())
+             ON DUPLICATE KEY UPDATE
+                Puntos = IF(Dia < CURDATE() OR Hoy < ?, Puntos + 1, Puntos),
+                Hoy    = IF(Dia < CURDATE(), 1, LEAST(Hoy + 1, ?)),
+                Dia    = CURDATE()'
+        );
+        $stmt->bind_param('iiii', $a, $b, $tope, $tope);
+        $stmt->execute();
+        $stmt->close();
+    }
+
+    $stmt = $conn->prepare('SELECT Puntos FROM MascotaAmistad WHERE MascotaIdA = ? AND MascotaIdB = ?');
+    $stmt->bind_param('ii', $a, $b);
+    $stmt->execute();
+    $fila = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    return (int) ($fila['Puntos'] ?? 0);
+}
+
+/**
+ * Valida la apariencia que manda el juego: {"t":tipo,"r":raza,"c":color,"e":edad,"k":collar}.
+ * Devuelve sólo los campos conocidos, o null si algo no existe. La raza tiene
+ * que tener su archivo en huegotchi/animales: esa carpeta es la única lista.
+ */
+function rh_juego_apariencia_valida(string $json): ?array
+{
+    $a = json_decode($json, true);
+    if (!is_array($a)) {
+        return null;
+    }
+    foreach (['t', 'r', 'c'] as $campo) {
+        if (!is_string($a[$campo] ?? null) || !preg_match('/^[a-z_]{2,30}$/', $a[$campo])) {
+            return null;
+        }
+    }
+    if (!is_file(__DIR__ . '/../../huegotchi/animales/' . $a['r'] . '.json')) {
+        return null;
+    }
+
+    return [
+        't' => $a['t'],
+        'r' => $a['r'],
+        'c' => $a['c'],
+        'e' => ($a['e'] ?? null) === 'cachorro' ? 'cachorro' : 'adulto',
+        'k' => in_array($a['k'] ?? null, RH_JUEGO_COLLARES, true) ? $a['k'] : null,
+    ];
+}
+
+/** Lo que guarda la base, listo para el cliente (null si nunca la configuró). */
+function rh_juego_apariencia_guardada(?string $json): ?array
+{
+    $a = $json === null ? null : json_decode($json, true);
+
+    return is_array($a) ? $a : null;
+}
+
+/** Menos de un año: en el juego arranca como cachorro. */
+function rh_juego_es_cachorro(array $mascota): bool
+{
+    $anios = $mascota['EdadAnios'] ?? null;
+    $meses = $mascota['EdadMeses'] ?? null;
+
+    return ($anios !== null || $meses !== null) && (int) $anios === 0 && (int) $meses < 12;
+}
+
 /**
  * Serializa el estado de juego para el cliente.
  *
@@ -285,6 +384,11 @@ function rh_juego_publico(mysqli $conn, array $juego, array $mascota): array
         // La raza va al cliente para elegir el pelaje: un siamés tiene que
         // verse siamés y no del color de marca.
         'raza' => $mascota['RazaNombre'] ?? $mascota['RazaTexto'] ?? null,
+        'cachorro' => rh_juego_es_cachorro($mascota),
+        'apariencia' => rh_juego_apariencia_guardada($juego['Apariencia'] ?? null),
+        'lugar' => $juego['Lugar'] ?? null,
+        // Hace cuánto que nadie la cuida: el juego lo cuenta al entrar.
+        'segundosSinCuidados' => max(0, (int) ($juego['SegundosDesdeStats'] ?? 0)),
         'avatarPath' => $avatarPath,
         'avatarEsGenerado' => $juego['AvatarPath'] !== null,
         'stats' => $stats,

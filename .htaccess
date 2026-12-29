@@ -25,7 +25,7 @@ DirectoryIndex index.html
     RewriteRule ^(app-movil|scripts|vendor|\.git|\.claude)(/|$) - [F,L]
 
     # No reescribir API PHP, uploads, logos ni assets del build
-    RewriteRule ^(inc|uploads|imgLogo|vendor|sql|_expo|assets)/ - [L]
+    RewriteRule ^(inc|uploads|imgLogo|vendor|sql|_expo|assets|huegotchi|huesociety)/ - [L]
     RewriteRule ^(favicon\.ico|metadata\.json|maplibre-gl-worker\.mjs|maplibre-gl-shared\.mjs)$ - [L]
 
     # SPA: rutas de Expo Router → index.html

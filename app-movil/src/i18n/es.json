@@ -187,6 +187,7 @@
     "save": "Guardar",
     "loading": "Cargando...",
     "error": "Ocurrió un error",
+    "back": "Volver",
     "retry": "Reintentar",
     "send": "Enviar",
     "changesSaved": "Cambios guardados",
@@ -960,6 +961,8 @@
     "noSePudoDesconectar": "No se pudo desconectar la cuenta de Mercado Pago."
   },
   "juego": {
+    "society": "HueSociety",
+    "sinConexion": "No se pudo abrir el juego. Fijate si tenés conexión y probá de nuevo.",
     "titulo": "HueGotchi",
     "sinMascotas": "Primero cargá una mascota para poder cuidarla acá.",
     "sinEmpezar": "Todavía no la cuidaste",

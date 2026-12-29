@@ -70,6 +70,7 @@ export function titleForPath(pathname: string, t: TFunction): string {
     { test: (x) => x.includes('/pedidos'), title: t('pedidos.detalleTitulo') },
     { test: (x) => x.includes('/hueplay/multiplayer'), title: t('nav.hueplayMultiplayer') },
     { test: (x) => x.includes('/hueplay'), title: t('nav.hueplay') },
+    { test: (x) => x.includes('/juego/society'), title: t('juego.society') },
     { test: (x) => x.includes('/juego'), title: t('juego.titulo') },
     { test: (x) => x.includes('/admin/verificaciones'), title: t('admin.verificacionesTitulo') },
     { test: (x) => x.includes('/admin/denuncias'), title: t('admin.denunciasTitulo') },
